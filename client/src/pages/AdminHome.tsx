@@ -88,6 +88,8 @@ export default function AdminHome() {
       assignedAreaId: staff.assignedAreaId,
       bankName: staff.bankName,
       accountNumber: staff.accountNumber,
+      profileImageUrl: staff.profileImageUrl,
+      accountHolder: staff.accountHolder,
     };
   });
 
@@ -232,13 +234,22 @@ export default function AdminHome() {
         <TabsContent value="overview" className="p-6 space-y-6">
           {/* Stats Cards */}
           <div className="grid grid-cols-2 gap-4">
-            <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-none shadow-2xl">
+            <Card 
+              className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-none shadow-2xl cursor-pointer hover:shadow-3xl transition-all group"
+              onClick={() => {
+                const activeStaffs = staffs.filter(s => s.status === 'active');
+                const staffNames = activeStaffs.map(s => s.accountHolder || s.staffId).join('\n');
+                alert(`稼働中スタッフ:\n${staffNames}`);
+              }}
+              title={staffs.filter(s => s.status === 'active').map(s => s.accountHolder || s.staffId).join(', ')}
+            >
               <CardContent className="pt-6">
                 <div className="flex items-center gap-3">
-                  <Users size={32} className="text-blue-100" />
+                  <Users size={32} className="text-blue-100 group-hover:scale-110 transition-transform" />
                   <div>
                     <p className="text-sm text-blue-100">稼働中スタッフ</p>
-                    <p className="text-3xl font-bold">3人</p>
+                    <p className="text-3xl font-bold">{staffs.filter(s => s.status === 'active').length}人</p>
+                    <p className="text-xs text-blue-100 mt-1 opacity-75 group-hover:opacity-100">クリックで詳細表示</p>
                   </div>
                 </div>
               </CardContent>
@@ -320,10 +331,18 @@ export default function AdminHome() {
                     <YAxis />
                     <Tooltip contentStyle={{ backgroundColor: "#f8f9fa", border: "1px solid #ddd" }} />
                     <Legend />
-                    <Line type="monotone" dataKey="田中太郎" stroke="#3b82f6" strokeWidth={3} />
-                    <Line type="monotone" dataKey="佐藤花子" stroke="#10b981" strokeWidth={3} />
-                    <Line type="monotone" dataKey="鈴木一郎" stroke="#f59e0b" strokeWidth={3} />
-                    <Line type="monotone" dataKey="山田次郎" stroke="#8b5cf6" strokeWidth={3} />
+                    {staffs.map((staff, index) => {
+                      const colors = ["#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444", "#ec4899"];
+                      return (
+                        <Line
+                          key={staff.id}
+                          type="monotone"
+                          dataKey={staff.staffId}
+                          stroke={colors[index % colors.length]}
+                          strokeWidth={3}
+                        />
+                      );
+                    })}
                   </LineChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -414,10 +433,16 @@ export default function AdminHome() {
                     <YAxis />
                     <Tooltip contentStyle={{ backgroundColor: "#f8f9fa", border: "1px solid #ddd" }} />
                     <Legend />
-                    <Bar dataKey="田中太郎" fill="#3b82f6" />
-                    <Bar dataKey="佐藤花子" fill="#10b981" />
-                    <Bar dataKey="鈴木一郎" fill="#f59e0b" />
-                    <Bar dataKey="山田次郎" fill="#8b5cf6" />
+                    {staffs.map((staff, index) => {
+                      const colors = ["#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444", "#ec4899"];
+                      return (
+                        <Bar
+                          key={staff.id}
+                          dataKey={staff.staffId}
+                          fill={colors[index % colors.length]}
+                        />
+                      );
+                    })}
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -510,10 +535,11 @@ export default function AdminHome() {
                         <label className="block text-sm font-semibold mb-1 text-slate-700">割当スタッフ</label>
                         <select defaultValue={vehicle.assignedTo} className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm">
                           <option>未割当</option>
-                          <option>田中太郎</option>
-                          <option>佐藤花子</option>
-                          <option>鈴木一郎</option>
-                          <option>山田次郎</option>
+                          {staffs.map(staff => (
+                            <option key={staff.id} value={staff.id}>
+                              {staff.accountHolder || staff.staffId}
+                            </option>
+                          ))}
                         </select>
                       </div>
                       <div>
@@ -588,13 +614,30 @@ export default function AdminHome() {
                 <Card className="border-l-4 border-l-blue-500 bg-gradient-to-r from-white to-blue-50 hover:shadow-2xl transition shadow-xl">
                   <CardContent className="pt-4">
                     <div className="flex justify-between items-center">
-                      <div>
-                        <p className="font-bold text-lg text-slate-800">{staff.name}</p>
-                        <p className="text-sm text-gray-600">割当車両: {staff.assignedVehicle}</p>
-                        <p className="text-sm text-gray-600">加入日: {staff.joinDate instanceof Date ? staff.joinDate.toISOString().split('T')[0] : staff.joinDate || '未設定'}</p>
-                        <p className="text-sm text-gray-600">担当エリア: 中川区</p>
-                        <p className="text-sm text-gray-600">振込先: 三菱UFJ銀行 名古屋支店 1234567</p>
-                        <p className="text-sm text-gray-600">連絡先: 090-1234-5678</p>
+                      <div className="flex items-center gap-4">
+                        {/* Profile Image */}
+                        <div className="flex-shrink-0">
+                          {staff.profileImageUrl ? (
+                            <img
+                              src={staff.profileImageUrl}
+                              alt={staff.name}
+                              className="w-16 h-16 rounded-full object-cover border-2 border-blue-300"
+                            />
+                          ) : (
+                            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white font-bold text-xl border-2 border-blue-300">
+                              {(staff.accountHolder || staff.name || '?').charAt(0)}
+                            </div>
+                          )}
+                        </div>
+                        {/* Staff Info */}
+                        <div>
+                          <p className="font-bold text-lg text-slate-800">{staff.name}</p>
+                          <p className="text-sm text-gray-600">割当車両: {staff.assignedVehicle}</p>
+                          <p className="text-sm text-gray-600">加入日: {staff.joinDate instanceof Date ? staff.joinDate.toISOString().split('T')[0] : staff.joinDate || '未設定'}</p>
+                          <p className="text-sm text-gray-600">担当エリア: 中川区</p>
+                          <p className="text-sm text-gray-600">振込先: 三菱UFJ銀行 名古屋支店 1234567</p>
+                          <p className="text-sm text-gray-600">連絡先: 090-1234-5678</p>
+                        </div>
                       </div>
                       <Button
                         size="sm"
@@ -701,23 +744,77 @@ export default function AdminHome() {
             <Card className="bg-gradient-to-r from-white to-blue-50 border-2 border-blue-300 shadow-2xl">
               <CardContent className="pt-4">
                 <div className="text-sm space-y-3">
-                  <div className="bg-gradient-to-r from-blue-50 to-blue-100 p-4 rounded-lg border-l-4 border-l-blue-600 shadow-md">
-                    <p className="font-bold text-slate-800">
-                      👤 田中太郎 (紹介者)
-                    </p>
-                    <div className="ml-4 pl-4 border-l-2 border-blue-300 mt-2 space-y-1">
-                      <p className="text-gray-700">└ 山田太郎 (被紹介者)</p>
-                      <p className="text-gray-700">└ 鈴木花子 (被紹介者)</p>
-                    </div>
-                  </div>
-                  <div className="bg-gradient-to-r from-green-50 to-green-100 p-4 rounded-lg border-l-4 border-l-green-600 shadow-md">
-                    <p className="font-bold text-slate-800">
-                      👤 佐藤花子 (紹介者)
-                    </p>
-                    <div className="ml-4 pl-4 border-l-2 border-green-300 mt-2">
-                      <p className="text-gray-700">└ 渡辺太郎 (被紹介者)</p>
-                    </div>
-                  </div>
+                  {(() => {
+                    // Build referral tree from staffs data
+                    const referrers = staffs.filter(s => 
+                      staffs.some(other => other.referrerId === s.id)
+                    );
+                    
+                    if (referrers.length === 0) {
+                      return (
+                        <p className="text-gray-500 text-center py-4">
+                          紹介関係のデータがありません
+                        </p>
+                      );
+                    }
+                    
+                    const colors = [
+                      { bg: "from-blue-50 to-blue-100", border: "border-l-blue-600", line: "border-blue-300" },
+                      { bg: "from-green-50 to-green-100", border: "border-l-green-600", line: "border-green-300" },
+                      { bg: "from-purple-50 to-purple-100", border: "border-l-purple-600", line: "border-purple-300" },
+                      { bg: "from-orange-50 to-orange-100", border: "border-l-orange-600", line: "border-orange-300" },
+                    ];
+                    
+                    return referrers.map((referrer, index) => {
+                      const referees = staffs.filter(s => s.referrerId === referrer.id);
+                      const colorSet = colors[index % colors.length];
+                      
+                      return (
+                        <div key={referrer.id} className={`bg-gradient-to-r ${colorSet.bg} p-4 rounded-lg border-l-4 ${colorSet.border} shadow-md`}>
+                          <div className="flex justify-between items-center">
+                            <p className="font-bold text-slate-800">
+                              👤 {referrer.accountHolder || referrer.staffId} (紹介者)
+                            </p>
+                            <div className="flex gap-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-xs"
+                                onClick={() => {
+                                  // TODO: Implement edit functionality
+                                  alert('編集機能は実装予定です');
+                                }}
+                              >
+                                <Edit2 size={14} />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-xs text-red-600 hover:bg-red-50"
+                                onClick={() => {
+                                  if (confirm(`${referrer.accountHolder || referrer.staffId}の紹介関係を削除しますか？`)) {
+                                    // TODO: Implement delete functionality
+                                    alert('削除機能は実装予定です');
+                                  }
+                                }}
+                              >
+                                <X size={14} />
+                              </Button>
+                            </div>
+                          </div>
+                          {referees.length > 0 && (
+                            <div className={`ml-4 pl-4 border-l-2 ${colorSet.line} mt-2 space-y-1`}>
+                              {referees.map(referee => (
+                                <p key={referee.id} className="text-gray-700">
+                                  └ {referee.accountHolder || referee.staffId} (被紹介者)
+                                </p>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
                 <Button 
                   className="w-full mt-4 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg"
@@ -763,10 +860,11 @@ export default function AdminHome() {
               <label className="block text-sm font-semibold mb-1 text-slate-700">割当スタッフ</label>
               <select className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm">
                 <option>未割当</option>
-                <option>田中太郎</option>
-                <option>佐藤花子</option>
-                <option>鈴木一郎</option>
-                <option>山田次郎</option>
+                {staffs.map(staff => (
+                  <option key={staff.id} value={staff.id}>
+                    {staff.accountHolder || staff.staffId}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
@@ -968,10 +1066,11 @@ export default function AdminHome() {
               <label className="block text-sm font-semibold mb-1 text-slate-700">紹介者（既存スタッフ）</label>
               <select className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm">
                 <option>選択してください</option>
-                <option>田中太郎</option>
-                <option>佐藤花子</option>
-                <option>鈴木一郎</option>
-                <option>山田次郎</option>
+                {staffs.map(staff => (
+                  <option key={staff.id} value={staff.id}>
+                    {staff.accountHolder || staff.staffId}
+                  </option>
+                ))}
               </select>
             </div>
             <div>

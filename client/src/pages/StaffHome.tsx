@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useLocation } from "wouter";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from "recharts";
 import { AlertTriangle, CheckCircle, Clock, TrendingUp, X } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 
 const motivationalMessages = [
   "本日もご安全に！",
@@ -33,6 +34,7 @@ const weeklyData = [
 
 export default function StaffHome() {
   const [, setLocation] = useLocation();
+  const staffsQuery = trpc.staff.getAll.useQuery();
   const [checkedIn, setCheckedIn] = useState(false);
   const [message, setMessage] = useState("");
   const [todayDeliveries] = useState(45);
@@ -278,21 +280,26 @@ export default function StaffHome() {
       <div className="p-4">
         <h3 className="text-lg font-bold mb-4">チーム稼働状況</h3>
         <div className="space-y-2">
-          {[
-            { name: "田中太郎", status: "稼働中", color: "bg-green-100 text-green-800" },
-            { name: "佐藤花子", status: "半日稼働（午前）", color: "bg-yellow-100 text-yellow-800" },
-            { name: "鈴木一郎", status: "半日稼働（午後）", color: "bg-yellow-100 text-yellow-800" },
-            { name: "山田次郎", status: "未稼働", color: "bg-gray-100 text-gray-800" },
-          ].map((member) => (
-            <Card key={member.name}>
-              <CardContent className="pt-4 flex justify-between items-center">
-                <p className="font-medium">{member.name}</p>
-                <span className={`px-3 py-1 rounded-full text-sm font-semibold ${member.color}`}>
-                  {member.status}
-                </span>
-              </CardContent>
-            </Card>
-          ))}
+          {staffsQuery.data && staffsQuery.data.length > 0 ? (
+            staffsQuery.data.map((staff) => {
+              // 今日の出勤状況を取得（実装予定）
+              const status = "稼働中"; // TODO: 実際の出勤データから取得
+              const color = "bg-green-100 text-green-800";
+              
+              return (
+                <Card key={staff.id}>
+                  <CardContent className="pt-4 flex justify-between items-center">
+                    <p className="font-medium">{staff.accountHolder || staff.staffId}</p>
+                    <span className={`px-3 py-1 rounded-full text-sm font-semibold ${color}`}>
+                      {status}
+                    </span>
+                  </CardContent>
+                </Card>
+              );
+            })
+          ) : (
+            <p className="text-gray-500 text-center py-4">スタッフデータがありません</p>
+          )}
         </div>
       </div>
 
