@@ -41,6 +41,7 @@ export default function RepairReservation() {
         >
           <ArrowLeft size={20} />
         </Button>
+        <img src="/diamond-logo.png" alt="Diamond Logo" className="h-8 w-8 mr-2" />
         <h1 className="text-xl font-bold">修理予約</h1>
       </div>
 

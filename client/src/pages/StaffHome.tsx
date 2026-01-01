@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useLocation } from "wouter";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from "recharts";
-import { AlertTriangle, CheckCircle, Clock, TrendingUp } from "lucide-react";
+import { AlertTriangle, CheckCircle, Clock, TrendingUp, X } from "lucide-react";
 
 const motivationalMessages = [
   "本日もご安全に！",
@@ -41,6 +41,8 @@ export default function StaffHome() {
   const [previousDayDeliveries] = useState(42);
   const [previousWeekDeliveries] = useState(280);
   const [maxDeliveries] = useState(65);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [cancelCount, setCancelCount] = useState(0);
 
   useEffect(() => {
     // Set random motivational message
@@ -49,20 +51,36 @@ export default function StaffHome() {
 
     // Check if already checked in today
     const checkedInToday = localStorage.getItem("checkedInToday");
+    const cancelCountToday = localStorage.getItem("cancelCountToday");
     if (checkedInToday === new Date().toDateString()) {
       setCheckedIn(true);
+      setCancelCount(parseInt(cancelCountToday || "0"));
     }
   }, []);
 
   const handleCheckIn = () => {
     setCheckedIn(true);
     localStorage.setItem("checkedInToday", new Date().toDateString());
+    localStorage.setItem("cancelCountToday", "0");
+    setCancelCount(0);
+  };
+
+  const handleCancelCheckIn = () => {
+    if (cancelCount < 1) {
+      setCheckedIn(false);
+      localStorage.removeItem("checkedInToday");
+      const newCancelCount = cancelCount + 1;
+      setCancelCount(newCancelCount);
+      localStorage.setItem("cancelCountToday", newCancelCount.toString());
+      setShowCancelConfirm(false);
+    }
   };
 
   const handleLogout = () => {
     localStorage.removeItem("userType");
     localStorage.removeItem("staffId");
     localStorage.removeItem("checkedInToday");
+    localStorage.removeItem("cancelCountToday");
     setLocation("/");
   };
 
@@ -74,7 +92,10 @@ export default function StaffHome() {
       {/* Header */}
       <div className="bg-blue-600 text-white p-4 sticky top-0 z-10">
         <div className="flex justify-between items-center">
-          <h1 className="text-xl font-bold">Diamond GP</h1>
+          <div className="flex items-center gap-2">
+            <img src="/diamond-logo.png" alt="Diamond Logo" className="h-10 w-10" />
+            <h1 className="text-xl font-bold">Diamond GP</h1>
+          </div>
           <Button variant="ghost" size="sm" onClick={handleLogout} className="text-white hover:bg-blue-700">
             ログアウト
           </Button>
@@ -88,27 +109,70 @@ export default function StaffHome() {
 
       {/* Action Buttons */}
       <div className="p-4 space-y-3">
-        <Button
-          onClick={handleCheckIn}
-          disabled={checkedIn}
-          className={`w-full py-6 text-lg font-bold ${
-            checkedIn
-              ? "bg-green-500 hover:bg-green-600"
-              : "bg-blue-600 hover:bg-blue-700"
-          }`}
-        >
-          {checkedIn ? (
-            <>
+        {!checkedIn ? (
+          <Button
+            onClick={handleCheckIn}
+            className="w-full py-6 text-lg font-bold bg-blue-600 hover:bg-blue-700"
+          >
+            <Clock className="mr-2" />
+            出勤する
+          </Button>
+        ) : (
+          <>
+            <Button
+              disabled
+              className="w-full py-6 text-lg font-bold bg-green-500 hover:bg-green-600"
+            >
               <CheckCircle className="mr-2" />
               出勤済み
-            </>
-          ) : (
-            <>
-              <Clock className="mr-2" />
-              出勤する
-            </>
-          )}
-        </Button>
+            </Button>
+            {cancelCount < 1 && (
+              <Button
+                onClick={() => setShowCancelConfirm(true)}
+                variant="outline"
+                className="w-full py-4 text-base font-semibold border-red-300 text-red-600 hover:bg-red-50"
+              >
+                <X className="mr-2" size={18} />
+                出勤をキャンセル
+              </Button>
+            )}
+            {cancelCount >= 1 && (
+              <div className="bg-yellow-50 border border-yellow-300 rounded p-3">
+                <p className="text-sm text-yellow-800">
+                  ※本日の出勤キャンセルは1度のみ可能です。既に使用済みです。
+                </p>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Cancel Confirmation Dialog */}
+        {showCancelConfirm && (
+          <Card className="border-2 border-red-300 bg-red-50">
+            <CardContent className="pt-4">
+              <p className="text-red-900 font-semibold mb-3">出勤をキャンセルしますか？</p>
+              <p className="text-sm text-red-800 mb-4">
+                このアクションは本日1度のみ可能です。
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  onClick={handleCancelCheckIn}
+                  className="flex-1 bg-red-600 hover:bg-red-700 text-white"
+                >
+                  キャンセルする
+                </Button>
+                <Button
+                  onClick={() => setShowCancelConfirm(false)}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  戻る
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <Button
           onClick={() => setLocation("/staff/delivery/new")}
           className="w-full py-6 text-lg font-bold bg-green-600 hover:bg-green-700"

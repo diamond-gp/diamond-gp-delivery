@@ -70,6 +70,7 @@ export default function DeliveryForm() {
         >
           <ArrowLeft size={20} />
         </Button>
+        <img src="/diamond-logo.png" alt="Diamond Logo" className="h-8 w-8 mr-2" />
         <h1 className="text-xl font-bold">日報入力</h1>
       </div>
 

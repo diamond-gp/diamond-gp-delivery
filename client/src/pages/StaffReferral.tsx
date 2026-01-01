@@ -57,6 +57,7 @@ export default function StaffReferral() {
         >
           <ArrowLeft size={20} />
         </Button>
+        <img src="/diamond-logo.png" alt="Diamond Logo" className="h-8 w-8 mr-2" />
         <h1 className="text-xl font-bold">人材紹介</h1>
       </div>
 

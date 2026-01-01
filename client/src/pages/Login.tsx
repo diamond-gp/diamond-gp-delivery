@@ -59,7 +59,8 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center p-4">
       <Card className="w-full max-w-md shadow-lg">
-        <CardHeader className="bg-blue-600 text-white rounded-t-lg">
+        <CardHeader className="bg-blue-600 text-white rounded-t-lg flex flex-col items-center py-6">
+          <img src="/diamond-logo.png" alt="Diamond Logo" className="h-20 w-20 mb-3" />
           <CardTitle className="text-center text-2xl">Diamond GP on Delivery</CardTitle>
           <p className="text-center text-sm mt-2 text-blue-100">配送業務管理システム</p>
         </CardHeader>
