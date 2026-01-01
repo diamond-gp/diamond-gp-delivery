@@ -153,7 +153,6 @@ export default function DeliveryForm() {
                 value={formData.area}
                 onChange={handleInputChange}
                 className="w-full border-2 border-blue-300 rounded px-3 py-2 focus:outline-none focus:border-blue-500"
-                required
               >
                 <option value="">選択してください</option>
                 {areas.map((area) => (
@@ -319,7 +318,6 @@ export default function DeliveryForm() {
                 value={formData.tomorrow}
                 onChange={handleInputChange}
                 className="w-full border-2 border-blue-300 rounded px-3 py-2 focus:outline-none focus:border-blue-500"
-                required
               >
                 <option value="">選択してください</option>
                 {tomorrowStatus.map((status) => (

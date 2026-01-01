@@ -259,7 +259,7 @@ export const appRouter = router({
     getAll: publicProcedure.query(async () => {
       return await getAllDailyReports();
     }),
-    create: protectedProcedure
+    create: publicProcedure
       .input(z.object({
         staffId: z.number(),
         reportDate: z.date(),

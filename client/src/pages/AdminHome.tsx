@@ -21,6 +21,8 @@ export default function AdminHome() {
   const [showAddStaffDialog, setShowAddStaffDialog] = useState(false);
   const [showReportHistoryDialog, setShowReportHistoryDialog] = useState(false);
   const [showAddReferralDialog, setShowAddReferralDialog] = useState(false);
+  const [showEditReferralDialog, setShowEditReferralDialog] = useState(false);
+  const [editingReferral, setEditingReferral] = useState<{ staffId: number; currentReferrerId: number | null } | null>(null);
   const [newStaffForm, setNewStaffForm] = useState({
     staffId: '',
     phoneNumber: '',
@@ -470,6 +472,85 @@ export default function AdminHome() {
           <div className="mt-6">
             <DeliveryTrendCharts />
           </div>
+
+          {/* Daily Reports History Table */}
+          <div className="mt-6">
+            <h4 className="font-bold text-xl text-white mb-4">日報履歴（表形式）</h4>
+            <Card className="bg-white border-2 border-blue-300 shadow-2xl">
+              <CardContent className="pt-4">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="bg-gradient-to-r from-blue-600 to-blue-700 text-white">
+                        <th className="px-4 py-3 text-left font-semibold">日付</th>
+                        <th className="px-4 py-3 text-left font-semibold">スタッフ</th>
+                        <th className="px-4 py-3 text-left font-semibold">担当エリア</th>
+                        <th className="px-4 py-3 text-right font-semibold">宅配便</th>
+                        <th className="px-4 py-3 text-right font-semibold">ポスト</th>
+                        <th className="px-4 py-3 text-right font-semibold">160サイズ</th>
+                        <th className="px-4 py-3 text-right font-semibold">170サイズ</th>
+                        <th className="px-4 py-3 text-right font-semibold">180サイズ</th>
+                        <th className="px-4 py-3 text-right font-semibold">200サイズ</th>
+                        <th className="px-4 py-3 text-right font-semibold">合計</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dailyReports
+                        .sort((a, b) => {
+                          const dateA = a.reportDate instanceof Date ? a.reportDate : new Date(a.reportDate);
+                          const dateB = b.reportDate instanceof Date ? b.reportDate : new Date(b.reportDate);
+                          return dateB.getTime() - dateA.getTime();
+                        })
+                        .map((report, index) => {
+                          const staff = staffs.find(s => s.id === report.staffId);
+                          const reportDate = report.reportDate instanceof Date ? report.reportDate : new Date(report.reportDate);
+                          const largeTotal = (report.largeItem160 || 0) + (report.largeItem170 || 0) + (report.largeItem180 || 0) + (report.largeItem200 || 0);
+                          const total = (report.parcelCount || 0) + (report.postCount || 0) + largeTotal;
+                          
+                          return (
+                            <tr key={report.id} className={index % 2 === 0 ? 'bg-blue-50' : 'bg-white'}>
+                              <td className="px-4 py-3 border-b border-gray-200">
+                                {reportDate.toLocaleDateString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit' })}
+                              </td>
+                              <td className="px-4 py-3 border-b border-gray-200 font-semibold text-blue-700">
+                                {staff?.accountHolder || staff?.staffId || '不明'}
+                              </td>
+                              <td className="px-4 py-3 border-b border-gray-200">
+                                {report.assignedArea || '-'}
+                              </td>
+                              <td className="px-4 py-3 border-b border-gray-200 text-right">
+                                {report.parcelCount || 0}
+                              </td>
+                              <td className="px-4 py-3 border-b border-gray-200 text-right">
+                                {report.postCount || 0}
+                              </td>
+                              <td className="px-4 py-3 border-b border-gray-200 text-right">
+                                {report.largeItem160 || 0}
+                              </td>
+                              <td className="px-4 py-3 border-b border-gray-200 text-right">
+                                {report.largeItem170 || 0}
+                              </td>
+                              <td className="px-4 py-3 border-b border-gray-200 text-right">
+                                {report.largeItem180 || 0}
+                              </td>
+                              <td className="px-4 py-3 border-b border-gray-200 text-right">
+                                {report.largeItem200 || 0}
+                              </td>
+                              <td className="px-4 py-3 border-b border-gray-200 text-right font-bold text-purple-700">
+                                {total}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                    </tbody>
+                  </table>
+                  {dailyReports.length === 0 && (
+                    <p className="text-center text-gray-500 py-8">日報データがありません</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         {/* Vehicles Tab */}
@@ -815,9 +896,10 @@ export default function AdminHome() {
                       const referees = staffs.filter(s => s.referrerId === referrer.id);
                       const colorSet = colors[index % colors.length];
                       const referrerDays = getDaysSinceJoin(referrer.joinDate);
+                      const isReferrerActive = referrer.status === "active";
                       
                       return (
-                        <div key={referrer.id} className={`bg-gradient-to-r ${colorSet.bg} p-4 rounded-lg border-l-4 ${colorSet.border} shadow-md`}>
+                        <div key={referrer.id} className={`bg-gradient-to-r ${colorSet.bg} p-4 rounded-lg border-l-4 ${colorSet.border} shadow-md transition-opacity ${isReferrerActive ? 'opacity-100' : 'opacity-50'}`}>
                           <div className="flex justify-between items-center">
                             <div>
                               <p className="font-bold text-slate-800">
@@ -838,8 +920,8 @@ export default function AdminHome() {
                                 variant="outline"
                                 className="h-7 px-2 text-xs"
                                 onClick={() => {
-                                  // TODO: Implement edit functionality
-                                  alert('編集機能は実装予定です');
+                                  setEditingReferral({ staffId: referrer.id, currentReferrerId: referrer.referrerId || null });
+                                  setShowEditReferralDialog(true);
                                 }}
                               >
                                 <Edit2 size={14} />
@@ -848,10 +930,17 @@ export default function AdminHome() {
                                 size="sm"
                                 variant="outline"
                                 className="h-7 px-2 text-xs text-red-600 hover:bg-red-50"
-                                onClick={() => {
+                                onClick={async () => {
                                   if (confirm(`${referrer.accountHolder || referrer.staffId}の紹介関係を削除しますか？`)) {
-                                    // TODO: Implement delete functionality
-                                    alert('削除機能は実装予定です');
+                                    try {
+                                      await updateStaffMutation.mutateAsync({
+                                        id: referrer.id,
+                                        referrerId: null,
+                                      });
+                                      alert('紹介関係を削除しました');
+                                    } catch (error) {
+                                      alert('削除に失敗しました');
+                                    }
                                   }
                                 }}
                               >
@@ -863,8 +952,9 @@ export default function AdminHome() {
                             <div className={`ml-4 pl-4 border-l-2 ${colorSet.line} mt-3 space-y-2`}>
                               {referees.map(referee => {
                                 const refereeDays = getDaysSinceJoin(referee.joinDate);
+                                const isRefereeActive = referee.status === "active";
                                 return (
-                                  <div key={referee.id} className="bg-white/50 p-2 rounded">
+                                  <div key={referee.id} className={`bg-white/50 p-2 rounded transition-opacity ${isRefereeActive ? 'opacity-100' : 'opacity-50'}`}>
                                     <p className="text-gray-700 font-semibold">
                                       └ {referee.accountHolder || referee.staffId} (被紹介者)
                                     </p>
@@ -1231,6 +1321,72 @@ export default function AdminHome() {
               <Plus size={18} className="mr-2" />
               追加
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Referral Dialog */}
+      <Dialog open={showEditReferralDialog} onOpenChange={setShowEditReferralDialog}>
+        <DialogContent className="bg-gradient-to-br from-white to-blue-50 border-2 border-blue-300 shadow-2xl max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold text-blue-900">紹介関係を編集</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <label className="block text-sm font-semibold mb-1 text-slate-700">新しい紹介者を選択</label>
+              <select 
+                className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm"
+                value={editingReferral?.currentReferrerId || ''}
+                onChange={(e) => {
+                  if (editingReferral) {
+                    setEditingReferral({
+                      ...editingReferral,
+                      currentReferrerId: e.target.value ? Number(e.target.value) : null,
+                    });
+                  }
+                }}
+              >
+                <option value="">紹介者なし</option>
+                {staffs.filter(s => s.id !== editingReferral?.staffId).map(staff => (
+                  <option key={staff.id} value={staff.id}>
+                    {staff.accountHolder || staff.staffId}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg"
+                onClick={async () => {
+                  if (!editingReferral) return;
+                  try {
+                    await updateStaffMutation.mutateAsync({
+                      id: editingReferral.staffId,
+                      referrerId: editingReferral.currentReferrerId,
+                    });
+                    alert('紹介関係を更新しました');
+                    setShowEditReferralDialog(false);
+                    setEditingReferral(null);
+                  } catch (error) {
+                    console.error('Failed to update referral:', error);
+                    alert('更新に失敗しました');
+                  }
+                }}
+              >
+                <Save size={18} className="mr-2" />
+                保存
+              </Button>
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => {
+                  setShowEditReferralDialog(false);
+                  setEditingReferral(null);
+                }}
+              >
+                キャンセル
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

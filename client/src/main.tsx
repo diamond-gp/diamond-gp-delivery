@@ -18,6 +18,13 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
 
   if (!isUnauthorized) return;
 
+  // スタッフページではOAuth認証画面にリダイレクトしない
+  const userType = localStorage.getItem("userType");
+  if (userType === "staff") {
+    console.log("[Staff Auth] OAuth認証は不要です。スタッフ認証システムを使用してください。");
+    return;
+  }
+
   window.location.href = getLoginUrl();
 };
 
