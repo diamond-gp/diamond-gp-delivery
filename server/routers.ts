@@ -376,6 +376,17 @@ export const appRouter = router({
           checkInTime: new Date(),
           status: "working",
         });
+        
+        // Notify admin
+        const staff = await getStaffById(input.staffId);
+        if (staff) {
+          const { notifyOwner } = await import("./_core/notification");
+          await notifyOwner({
+            title: "出勤通知",
+            content: `スタッフID: ${staff.staffId}が出勤しました。`,
+          });
+        }
+        
         return result;
       }),
   }),

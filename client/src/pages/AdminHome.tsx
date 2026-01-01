@@ -588,6 +588,25 @@ export default function AdminHome() {
                         >
                           キャンセル
                         </Button>
+                        <Button
+                          variant="outline"
+                          className="flex-1 border-2 border-red-400 text-red-600 hover:bg-red-50"
+                          size="sm"
+                          onClick={async () => {
+                            if (window.confirm('本当にこの車両を削除しますか？')) {
+                              try {
+                                await deleteVehicleMutation.mutateAsync({ id: vehicle.id });
+                                alert('車両が削除されました');
+                                setEditingVehicle(null);
+                              } catch (error) {
+                                console.error('Failed to delete vehicle:', error);
+                                alert('車両の削除に失敗しました');
+                              }
+                            }
+                          }}
+                        >
+                          削除
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>
