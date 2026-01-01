@@ -77,19 +77,25 @@ export default function AdminHome() {
 
   // Transform database data to display format
   const staffDeliveryData = staffs.map(staff => {
-    // Calculate today's delivery stats from dailyReports
-    const today = new Date().toISOString().split('T')[0];
-    const todayReport = dailyReports.find(r => r.staffId === staff.id && r.reportDate instanceof Date && r.reportDate.toISOString().split('T')[0] === today);
+    // Get the latest report for this staff (sorted by createdAt DESC)
+    const staffReports = dailyReports
+      .filter(r => r.staffId === staff.id)
+      .sort((a, b) => {
+        const dateA = a.createdAt instanceof Date ? a.createdAt : new Date(a.createdAt);
+        const dateB = b.createdAt instanceof Date ? b.createdAt : new Date(b.createdAt);
+        return dateB.getTime() - dateA.getTime();
+      });
+    const latestReport = staffReports[0];
     
-    const largeCount = (todayReport?.largeItem160 || 0) + (todayReport?.largeItem170 || 0) + (todayReport?.largeItem180 || 0) + (todayReport?.largeItem200 || 0);
+    const largeCount = (latestReport?.largeItem160 || 0) + (latestReport?.largeItem170 || 0) + (latestReport?.largeItem180 || 0) + (latestReport?.largeItem200 || 0);
     
     return {
       id: staff.id,
       name: staff.staffId, // Use staffId as display name
-      parcel: todayReport?.parcelCount || 0,
-      post: todayReport?.postCount || 0,
+      parcel: latestReport?.parcelCount || 0,
+      post: latestReport?.postCount || 0,
       large: largeCount,
-      total: (todayReport?.parcelCount || 0) + (todayReport?.postCount || 0) + largeCount,
+      total: (latestReport?.parcelCount || 0) + (latestReport?.postCount || 0) + largeCount,
       checkIn: "未出勤", // TODO: Implement check-in tracking
       status: staff.status === "active" ? "稼働中" : "未稼働",
       assignedVehicle: staff.assignedVehicleId ? `車両${staff.assignedVehicleId}` : "未割当",
