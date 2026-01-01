@@ -43,6 +43,10 @@ export default function AdminHome() {
     oilChangeDueDate: '',
     assignedStaffId: null as number | null,
   });
+  const [newReferralForm, setNewReferralForm] = useState({
+    referrerId: null as number | null,
+    referredStaffId: null as number | null,
+  });
 
   // tRPC queries
   const { data: staffs = [], refetch: refetchStaffs } = trpc.staff.getAll.useQuery();
@@ -772,16 +776,37 @@ export default function AdminHome() {
                       { bg: "from-orange-50 to-orange-100", border: "border-l-orange-600", line: "border-orange-300" },
                     ];
                     
+                    // Calculate days since join date
+                    const getDaysSinceJoin = (joinDate: string | Date | null) => {
+                      if (!joinDate) return null;
+                      const join = new Date(joinDate);
+                      const today = new Date();
+                      const diffTime = Math.abs(today.getTime() - join.getTime());
+                      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                      return diffDays;
+                    };
+                    
                     return referrers.map((referrer, index) => {
                       const referees = staffs.filter(s => s.referrerId === referrer.id);
                       const colorSet = colors[index % colors.length];
+                      const referrerDays = getDaysSinceJoin(referrer.joinDate);
                       
                       return (
                         <div key={referrer.id} className={`bg-gradient-to-r ${colorSet.bg} p-4 rounded-lg border-l-4 ${colorSet.border} shadow-md`}>
                           <div className="flex justify-between items-center">
-                            <p className="font-bold text-slate-800">
-                              👤 {referrer.accountHolder || referrer.staffId} (紹介者)
-                            </p>
+                            <div>
+                              <p className="font-bold text-slate-800">
+                                👤 {referrer.accountHolder || referrer.staffId} (紹介者)
+                              </p>
+                              {referrerDays !== null && (
+                                <p className="text-xs text-gray-600 mt-1">
+                                  在籍期間: {referrerDays}日 ({Math.floor(referrerDays / 30)}ヶ月)
+                                </p>
+                              )}
+                              <p className="text-xs text-gray-600 mt-1">
+                                紹介人数: {referees.length}人
+                              </p>
+                            </div>
                             <div className="flex gap-2">
                               <Button
                                 size="sm"
@@ -810,12 +835,22 @@ export default function AdminHome() {
                             </div>
                           </div>
                           {referees.length > 0 && (
-                            <div className={`ml-4 pl-4 border-l-2 ${colorSet.line} mt-2 space-y-1`}>
-                              {referees.map(referee => (
-                                <p key={referee.id} className="text-gray-700">
-                                  └ {referee.accountHolder || referee.staffId} (被紹介者)
-                                </p>
-                              ))}
+                            <div className={`ml-4 pl-4 border-l-2 ${colorSet.line} mt-3 space-y-2`}>
+                              {referees.map(referee => {
+                                const refereeDays = getDaysSinceJoin(referee.joinDate);
+                                return (
+                                  <div key={referee.id} className="bg-white/50 p-2 rounded">
+                                    <p className="text-gray-700 font-semibold">
+                                      └ {referee.accountHolder || referee.staffId} (被紹介者)
+                                    </p>
+                                    {refereeDays !== null && (
+                                      <p className="text-xs text-gray-600 ml-4 mt-1">
+                                        在籍期間: {refereeDays}日 ({Math.floor(refereeDays / 30)}ヶ月)
+                                      </p>
+                                    )}
+                                  </div>
+                                );
+                              })}
                             </div>
                           )}
                         </div>
@@ -904,7 +939,7 @@ export default function AdminHome() {
                   return;
                 }
                 try {
-                  await addVehicleMutation.mutateAsync({
+                  const result = await addVehicleMutation.mutateAsync({
                     vehicleType: newVehicleForm.vehicleType,
                     licensePlate: newVehicleForm.licensePlate,
                     inspectionDueDate: newVehicleForm.inspectionDueDate,
@@ -912,14 +947,14 @@ export default function AdminHome() {
                   });
                   
                   // Update staff's assignedVehicleId if a staff is selected
-                  if (newVehicleForm.assignedStaffId) {
+                  if (newVehicleForm.assignedStaffId && result.id) {
                     await updateStaffMutation.mutateAsync({
                       id: newVehicleForm.assignedStaffId,
-                      assignedVehicleId: (await refetchVehicles()).data?.find(v => v.licensePlate === newVehicleForm.licensePlate)?.id || null,
+                      assignedVehicleId: result.id,
                     });
                   }
                   
-                  alert('車両が追加されました');
+                  alert('車両が追加され、スタッフに割り当てられました');
                   setShowAddVehicleDialog(false);
                   setNewVehicleForm({
                     vehicleType: '',
@@ -1116,8 +1151,12 @@ export default function AdminHome() {
           <div className="space-y-3 mt-4">
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">紹介者（既存スタッフ）</label>
-              <select className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm">
-                <option>選択してください</option>
+              <select 
+                className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm"
+                value={newReferralForm.referrerId || ''}
+                onChange={(e) => setNewReferralForm({ ...newReferralForm, referrerId: e.target.value ? Number(e.target.value) : null })}
+              >
+                <option value="">選択してください</option>
                 {staffs.map(staff => (
                   <option key={staff.id} value={staff.id}>
                     {staff.accountHolder || staff.staffId}
@@ -1126,22 +1165,42 @@ export default function AdminHome() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-semibold mb-1 text-slate-700">被紹介者（新規または既存スタッフ）</label>
-              <input type="text" placeholder="例: 渡辺太郎" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold mb-1 text-slate-700">紹介日</label>
-              <input type="date" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold mb-1 text-slate-700">備考</label>
-              <textarea placeholder="紹介に関する追加情報" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" rows={3} />
+              <label className="block text-sm font-semibold mb-1 text-slate-700">被紹介者（既存スタッフ）</label>
+              <select 
+                className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm"
+                value={newReferralForm.referredStaffId || ''}
+                onChange={(e) => setNewReferralForm({ ...newReferralForm, referredStaffId: e.target.value ? Number(e.target.value) : null })}
+              >
+                <option value="">選択してください</option>
+                {staffs.filter(s => s.id !== newReferralForm.referrerId).map(staff => (
+                  <option key={staff.id} value={staff.id}>
+                    {staff.accountHolder || staff.staffId}
+                  </option>
+                ))}
+              </select>
             </div>
             <Button
               className="w-full bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 shadow-lg"
-              onClick={() => {
-                alert("紹介関係が追加されました");
-                setShowAddReferralDialog(false);
+              onClick={async () => {
+                if (!newReferralForm.referrerId || !newReferralForm.referredStaffId) {
+                  alert('紹介者と被紹介者を選択してください');
+                  return;
+                }
+                try {
+                  await updateStaffMutation.mutateAsync({
+                    id: newReferralForm.referredStaffId,
+                    referrerId: newReferralForm.referrerId,
+                  });
+                  alert('紹介関係が追加されました');
+                  setShowAddReferralDialog(false);
+                  setNewReferralForm({
+                    referrerId: null,
+                    referredStaffId: null,
+                  });
+                } catch (error) {
+                  console.error('Failed to add referral:', error);
+                  alert('紹介関係の追加に失敗しました');
+                }
               }}
             >
               <Plus size={18} className="mr-2" />

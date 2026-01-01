@@ -161,6 +161,7 @@ export const appRouter = router({
         phoneNumber: z.string().optional(),
         joinDate: z.string().optional(),
         assignedVehicleId: z.number().nullable().optional(),
+        referrerId: z.number().nullable().optional(),
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();

@@ -6,6 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useLocation } from "wouter";
 import { ArrowLeft, CheckCircle } from "lucide-react";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 
 const areas = ["愛知県（名古屋市内）", "愛知県（名古屋市外）", "岐阜県", "三重県", "その他"];
 const tomorrowStatus = ["出勤予定", "半日稼働", "未稼働"];
@@ -24,6 +26,7 @@ const troubleCategories = [
 export default function DeliveryForm() {
   const [, setLocation] = useLocation();
   const [step, setStep] = useState<"form" | "submitted">("form");
+  const createReportMutation = trpc.dailyReport.create.useMutation();
   const [formData, setFormData] = useState({
     area: "",
     parcel: "",
@@ -55,20 +58,41 @@ export default function DeliveryForm() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("日報送信:", formData);
     
-    // トラブル報告がある場合、管理者へ自動通知
-    if (formData.troubleCategory || formData.troubleDetail) {
-      console.log("トラブル報告を管理者へ通知:", {
-        category: formData.troubleCategory,
-        detail: formData.troubleDetail,
+    try {
+      const staffId = localStorage.getItem("staffId");
+      if (!staffId) {
+        toast.error("スタッフIDが見つかりません。再度ログインしてください。");
+        return;
+      }
+
+      await createReportMutation.mutateAsync({
+        staffId: parseInt(staffId),
+        reportDate: new Date(),
+        assignedArea: formData.area || "未選択",
+        parcelCount: parseInt(formData.parcel) || 0,
+        postCount: parseInt(formData.post) || 0,
+        largeItem160: parseInt(formData.large160) || 0,
+        largeItem170: parseInt(formData.large170) || 0,
+        largeItem180: parseInt(formData.large180) || 0,
+        largeItem200: parseInt(formData.large200) || 0,
+        largeItem210: parseInt(formData.cashOnDelivery) || 0,
+        observations: formData.notes || undefined,
+        troubleReport: formData.troubleCategory && formData.troubleDetail 
+          ? `[種別] ${formData.troubleCategory}\n[詳細] ${formData.troubleDetail}` 
+          : undefined,
+        nextDaySchedule: formData.tomorrow || undefined,
+        otherNotes: formData.notes || undefined,
       });
-      alert("トラブル報告が管理者に送信されました。");
+
+      toast.success("日報が正常に提出されました！");
+      setStep("submitted");
+    } catch (error) {
+      console.error("日報送信エラー:", error);
+      toast.error("日報の送信に失敗しました。もう一度お試しください。");
     }
-    
-    setStep("submitted");
   };
 
   const totalLarge =
@@ -98,7 +122,7 @@ export default function DeliveryForm() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => setLocation("/staff-home")}
+          onClick={() => setLocation("/staff")}
           className="flex items-center gap-2"
         >
           <ArrowLeft size={16} />
@@ -361,7 +385,7 @@ export default function DeliveryForm() {
                 日報が正常に提出されました。お疲れ様でした！
               </p>
               <Button
-                onClick={() => setLocation("/staff-home")}
+                onClick={() => setLocation("/staff")}
                 className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white"
               >
                 ホームに戻る
