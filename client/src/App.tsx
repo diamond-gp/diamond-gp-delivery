@@ -10,6 +10,7 @@ import DeliveryForm from "./pages/DeliveryForm";
 import RepairReservation from "./pages/RepairReservation";
 import StaffReferral from "./pages/StaffReferral";
 import AdminHome from "./pages/AdminHome";
+import InitialSetup from "./pages/InitialSetup";
 
 function ProtectedRoute({ component: Component, requiredRole }: { component: React.ComponentType; requiredRole: string }) {
   const userType = localStorage.getItem("userType");
@@ -25,6 +26,7 @@ function Router() {
   return (
     <Switch>
       <Route path={"/"} component={Login} />
+      <Route path={"/setup"} component={InitialSetup} />
       <Route path={"/staff"} component={() => <ProtectedRoute component={StaffHome} requiredRole="staff" />} />
       <Route path={"/staff/delivery/new"} component={() => <ProtectedRoute component={DeliveryForm} requiredRole="staff" />} />
       <Route path={"/staff/repair/new"} component={() => <ProtectedRoute component={RepairReservation} requiredRole="staff" />} />

@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import bcrypt from "bcryptjs";
 import { getAdminByAdminId, getStaffByUserId } from "./db";
 
 /**
@@ -39,7 +40,9 @@ export async function authenticateAdmin(adminId: string, password: string) {
   const admin = await getAdminByAdminId(adminId);
   if (!admin) return null;
   
-  if (!verifyPassword(password, admin.passwordHash)) {
+  // Use bcrypt to verify password
+  const isValid = await bcrypt.compare(password, admin.passwordHash);
+  if (!isValid) {
     return null;
   }
   

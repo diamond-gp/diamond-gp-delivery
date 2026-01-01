@@ -26,12 +26,35 @@ import {
   getDb,
 } from "./db";
 import { authenticateStaff, authenticateAdmin, hashPassword } from "./auth";
+import { hasAdminAccount, createAdminAccount, verifyAdminCredentials } from "./admin-setup";
 import { staffs, attendanceRecords, dailyReports, repairReservations, staffReferrals, adminAccounts, notifications } from "../drizzle/schema";
 
 export const appRouter = router({
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
+    checkSetup: publicProcedure.query(async () => {
+      const hasAdmin = await hasAdminAccount();
+      return { needsSetup: !hasAdmin };
+    }),
+    setupAdmin: publicProcedure
+      .input(z.object({
+        adminId: z.string(),
+        password: z.string().min(8),
+        name: z.string(),
+        email: z.string().email().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const hasAdmin = await hasAdminAccount();
+        if (hasAdmin) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "管理者アカウントは既に存在します" });
+        }
+        const result = await createAdminAccount(input);
+        if (!result.success) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: result.error || "登録に失敗しました" });
+        }
+        return { success: true };
+      }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });

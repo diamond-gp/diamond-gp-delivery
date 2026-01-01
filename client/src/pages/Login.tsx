@@ -1,13 +1,23 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLocation } from "wouter";
 import { Lock, User, Phone, Key } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 
 export default function Login() {
   const [, setLocation] = useLocation();
+  const { data: setupData, isLoading: checkingSetup } = trpc.auth.checkSetup.useQuery();
+  const adminLoginMutation = trpc.auth.adminLogin.useMutation();
+  const staffLoginMutation = trpc.auth.staffLogin.useMutation();
+
+  useEffect(() => {
+    if (setupData?.needsSetup) {
+      setLocation("/setup");
+    }
+  }, [setupData, setLocation]);
   const [staffId, setStaffId] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [adminId, setAdminId] = useState("");
@@ -21,16 +31,16 @@ export default function Login() {
     setLoading(true);
 
     try {
-      // Demo: Simple validation
-      if (staffId === "admin123" && phoneNumber === "09012345678") {
+      const result = await staffLoginMutation.mutateAsync({ staffId, phoneNumber });
+      if (result.success) {
         localStorage.setItem("userType", "staff");
-        localStorage.setItem("staffId", "1");
+        localStorage.setItem("staffId", result.staffId.toString());
         setLocation("/staff");
       } else {
         setError("スタッフIDまたは電話番号が正しくありません");
       }
-    } catch (err) {
-      setError("ログインに失敗しました");
+    } catch (err: any) {
+      setError(err.message || "ログインに失敗しました");
     } finally {
       setLoading(false);
     }
@@ -42,16 +52,16 @@ export default function Login() {
     setLoading(true);
 
     try {
-      // Demo: Simple validation
-      if (adminId === "Admin123" && password === "Admin123") {
+      const result = await adminLoginMutation.mutateAsync({ adminId, password });
+      if (result.success) {
         localStorage.setItem("userType", "admin");
-        localStorage.setItem("adminId", "1");
+        localStorage.setItem("adminId", result.adminId.toString());
         setLocation("/admin");
       } else {
         setError("管理者IDまたはパスワードが正しくありません");
       }
-    } catch (err) {
-      setError("ログインに失敗しました");
+    } catch (err: any) {
+      setError(err.message || "ログインに失敗しました");
     } finally {
       setLoading(false);
     }
@@ -133,11 +143,7 @@ export default function Login() {
                 >
                   {loading ? "ログイン中..." : "ログイン"}
                 </Button>
-                <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-3 shadow-md">
-                  <p className="text-xs text-gray-700 font-semibold">
-                    デモ用: ID: admin123 / 電話: 09012345678
-                  </p>
-                </div>
+
               </form>
             </TabsContent>
 
@@ -184,11 +190,7 @@ export default function Login() {
                 >
                   {loading ? "ログイン中..." : "ログイン"}
                 </Button>
-                <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-3 shadow-md">
-                  <p className="text-xs text-gray-700 font-semibold">
-                    デモ用: ID: Admin123 / PW: Admin123
-                  </p>
-                </div>
+
               </form>
             </TabsContent>
           </Tabs>
