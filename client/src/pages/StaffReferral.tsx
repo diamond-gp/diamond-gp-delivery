@@ -49,12 +49,23 @@ export default function StaffReferral() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 pb-20">
       {/* Header */}
       <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-4 sticky top-0 z-10 shadow-lg">
-        <div className="flex items-center gap-3">
-          <img src="/diamond-logo.png" alt="Diamond Logo" className="h-10 w-10" />
-          <div>
-            <h1 className="text-xl font-bold">人材紹介</h1>
-            <p className="text-xs text-blue-100">配送ドライバーを紹介してください</p>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img src="/diamond-logo.png" alt="Diamond Logo" className="h-10 w-10" />
+            <div>
+              <h1 className="text-xl font-bold">人材紹介</h1>
+              <p className="text-xs text-blue-100">配送ドライバーを紹介してください</p>
+            </div>
           </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setLocation("/staff-home")}
+            className="text-white hover:bg-blue-500"
+          >
+            <ArrowLeft className="h-5 w-5" />
+            ホームへ
+          </Button>
         </div>
       </div>
 

@@ -2,11 +2,24 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { useLocation } from "wouter";
 import { ArrowLeft, CheckCircle } from "lucide-react";
 
 const areas = ["愛知県（名古屋市内）", "愛知県（名古屋市外）", "岐阜県", "三重県", "その他"];
 const tomorrowStatus = ["出勤予定", "半日稼働", "未稼働"];
+const troubleCategories = [
+  "配達遅延",
+  "住所不明",
+  "不在",
+  "破損・汚損",
+  "誤配",
+  "クレーム対応",
+  "交通事故・違反",
+  "車両トラブル",
+  "その他",
+];
 
 export default function DeliveryForm() {
   const [, setLocation] = useLocation();
@@ -15,8 +28,13 @@ export default function DeliveryForm() {
     area: "",
     parcel: "",
     post: "",
-    large: "",
-    trouble: "",
+    large160: "",
+    large170: "",
+    large180: "",
+    large200: "",
+    cashOnDelivery: "",
+    troubleCategory: "",
+    troubleDetail: "",
     tomorrow: "",
     notes: "",
     receiptImage: null as File | null,
@@ -24,6 +42,10 @@ export default function DeliveryForm() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSelectChange = (name: string, value: string) => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
@@ -36,10 +58,27 @@ export default function DeliveryForm() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     console.log("日報送信:", formData);
+    
+    // トラブル報告がある場合、管理者へ自動通知
+    if (formData.troubleCategory || formData.troubleDetail) {
+      console.log("トラブル報告を管理者へ通知:", {
+        category: formData.troubleCategory,
+        detail: formData.troubleDetail,
+      });
+      alert("トラブル報告が管理者に送信されました。");
+    }
+    
     setStep("submitted");
   };
 
-  const total = (parseInt(formData.parcel) || 0) + (parseInt(formData.post) || 0) + (parseInt(formData.large) || 0);
+  const totalLarge =
+    (parseInt(formData.large160) || 0) +
+    (parseInt(formData.large170) || 0) +
+    (parseInt(formData.large180) || 0) +
+    (parseInt(formData.large200) || 0) +
+    (parseInt(formData.cashOnDelivery) || 0);
+
+  const total = (parseInt(formData.parcel) || 0) + (parseInt(formData.post) || 0) + totalLarge;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 pb-20">
@@ -59,7 +98,7 @@ export default function DeliveryForm() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => setLocation("/")}
+          onClick={() => setLocation("/staff-home")}
           className="flex items-center gap-2"
         >
           <ArrowLeft size={16} />
@@ -102,87 +141,151 @@ export default function DeliveryForm() {
             </CardContent>
           </Card>
 
-          {/* Delivery Count Section */}
-          <div className="bg-white p-4 rounded-lg border-2 border-blue-300 shadow-md space-y-3">
-            <h3 className="font-bold text-slate-800 text-blue-600">配達件数</h3>
-
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <label className="text-sm font-medium text-slate-700 w-24">宅配便</label>
+          {/* Delivery Count */}
+          <Card className="border-2 border-blue-300 shadow-md">
+            <CardHeader>
+              <CardTitle className="text-base">配達件数</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div>
+                <label className="text-sm font-medium text-gray-700 block mb-1">宅配便</label>
                 <Input
                   type="number"
                   name="parcel"
                   value={formData.parcel}
                   onChange={handleInputChange}
-                  placeholder="0"
-                  min="0"
-                  className="flex-1 border-2 border-blue-300 focus:border-blue-500"
+                  placeholder="例: 120"
+                  className="border-2 border-blue-300 focus:border-blue-500"
                 />
-                <span className="text-sm text-gray-600">件</span>
               </div>
-
-              <div className="flex items-center gap-2">
-                <label className="text-sm font-medium text-slate-700 w-24">ポスト投函</label>
+              <div>
+                <label className="text-sm font-medium text-gray-700 block mb-1">ポスト投函</label>
                 <Input
                   type="number"
                   name="post"
                   value={formData.post}
                   onChange={handleInputChange}
-                  placeholder="0"
-                  min="0"
-                  className="flex-1 border-2 border-blue-300 focus:border-blue-500"
+                  placeholder="例: 50"
+                  className="border-2 border-blue-300 focus:border-blue-500"
                 />
-                <span className="text-sm text-gray-600">件</span>
+              </div>
+              
+              {/* Large Package Sizes */}
+              <div className="border-t-2 border-blue-200 pt-3 mt-3">
+                <p className="text-sm font-semibold text-gray-800 mb-2">大型荷物（サイズ別）</p>
+                <div className="space-y-2">
+                  <div>
+                    <label className="text-xs font-medium text-gray-600 block mb-1">160サイズ</label>
+                    <Input
+                      type="number"
+                      name="large160"
+                      value={formData.large160}
+                      onChange={handleInputChange}
+                      placeholder="例: 5"
+                      className="border-2 border-blue-300 focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-gray-600 block mb-1">170サイズ</label>
+                    <Input
+                      type="number"
+                      name="large170"
+                      value={formData.large170}
+                      onChange={handleInputChange}
+                      placeholder="例: 3"
+                      className="border-2 border-blue-300 focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-gray-600 block mb-1">180サイズ</label>
+                    <Input
+                      type="number"
+                      name="large180"
+                      value={formData.large180}
+                      onChange={handleInputChange}
+                      placeholder="例: 2"
+                      className="border-2 border-blue-300 focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-gray-600 block mb-1">200サイズ</label>
+                    <Input
+                      type="number"
+                      name="large200"
+                      value={formData.large200}
+                      onChange={handleInputChange}
+                      placeholder="例: 1"
+                      className="border-2 border-blue-300 focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-gray-600 block mb-1">代引き</label>
+                    <Input
+                      type="number"
+                      name="cashOnDelivery"
+                      value={formData.cashOnDelivery}
+                      onChange={handleInputChange}
+                      placeholder="例: 10"
+                      className="border-2 border-blue-300 focus:border-blue-500"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <label className="text-sm font-medium text-slate-700 w-24">大型荷物</label>
-                <Input
-                  type="number"
-                  name="large"
-                  value={formData.large}
-                  onChange={handleInputChange}
-                  placeholder="0"
-                  min="0"
-                  className="flex-1 border-2 border-blue-300 focus:border-blue-500"
-                />
-                <span className="text-sm text-gray-600">件</span>
+              <div className="bg-blue-50 p-3 rounded-lg border-2 border-blue-300">
+                <p className="text-sm font-semibold text-blue-900">
+                  本日の合計: <span className="text-2xl font-bold text-blue-700">{total}</span> 件
+                </p>
+                <p className="text-xs text-blue-700 mt-1">
+                  （宅配便: {formData.parcel || 0} + ポスト: {formData.post || 0} + 大型: {totalLarge}）
+                </p>
               </div>
-            </div>
-
-            {/* Total */}
-            <div className="bg-gradient-to-r from-blue-100 to-blue-50 p-3 rounded border-l-4 border-l-blue-600">
-              <div className="flex justify-between items-center">
-                <span className="font-bold text-slate-800">合計</span>
-                <span className="text-2xl font-bold text-blue-600">{total}件</span>
-              </div>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Trouble Report */}
           <Card className="border-2 border-red-300 shadow-md">
             <CardHeader>
-              <CardTitle className="text-base">トラブル・クレーム報告</CardTitle>
+              <CardTitle className="text-base text-red-700">トラブル・クレーム報告</CardTitle>
             </CardHeader>
-            <CardContent>
-              <select
-                name="trouble"
-                value={formData.trouble}
-                onChange={handleInputChange}
-                className="w-full border-2 border-red-300 rounded px-3 py-2 focus:outline-none focus:border-red-500"
-              >
-                <option value="">なし</option>
-                <option value="配達遅延">配達遅延</option>
-                <option value="破損">破損</option>
-                <option value="紛失">紛失</option>
-                <option value="顧客クレーム">顧客クレーム</option>
-                <option value="その他">その他</option>
-              </select>
+            <CardContent className="space-y-3">
+              <div>
+                <label className="text-sm font-medium text-gray-700 block mb-1">トラブル種別</label>
+                <Select value={formData.troubleCategory} onValueChange={(value) => handleSelectChange("troubleCategory", value)}>
+                  <SelectTrigger className="border-2 border-red-300 focus:border-red-500">
+                    <SelectValue placeholder="選択してください（任意）" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {troubleCategories.map((category) => (
+                      <SelectItem key={category} value={category}>
+                        {category}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700 block mb-1">詳細内容</label>
+                <Textarea
+                  name="troubleDetail"
+                  value={formData.troubleDetail}
+                  onChange={handleInputChange}
+                  placeholder="トラブルやクレームの詳細を入力してください（任意）"
+                  className="border-2 border-red-300 focus:border-red-500 min-h-[100px]"
+                />
+              </div>
+              {(formData.troubleCategory || formData.troubleDetail) && (
+                <div className="bg-red-50 p-2 rounded border border-red-200">
+                  <p className="text-xs text-red-700">
+                    ⚠️ トラブル報告は管理者へ自動送信されます
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
 
           {/* Tomorrow Status */}
-          <Card className="border-2 border-green-300 shadow-md">
+          <Card className="border-2 border-blue-300 shadow-md">
             <CardHeader>
               <CardTitle className="text-base">明日の稼働予定</CardTitle>
             </CardHeader>
@@ -191,7 +294,7 @@ export default function DeliveryForm() {
                 name="tomorrow"
                 value={formData.tomorrow}
                 onChange={handleInputChange}
-                className="w-full border-2 border-green-300 rounded px-3 py-2 focus:outline-none focus:border-green-500"
+                className="w-full border-2 border-blue-300 rounded px-3 py-2 focus:outline-none focus:border-blue-500"
                 required
               >
                 <option value="">選択してください</option>
@@ -205,82 +308,66 @@ export default function DeliveryForm() {
           </Card>
 
           {/* Receipt Image Upload */}
-          <Card className="border-2 border-purple-300 shadow-md">
+          <Card className="border-2 border-blue-300 shadow-md">
             <CardHeader>
-              <CardTitle className="text-base">集計精算書</CardTitle>
+              <CardTitle className="text-base">集計精算書アップロード</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="border-2 border-dashed border-purple-300 rounded-lg p-4 text-center">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  className="hidden"
-                  id="receipt-upload"
-                />
-                <label htmlFor="receipt-upload" className="cursor-pointer block">
-                  <p className="text-sm text-purple-600 font-semibold">
-                    {formData.receiptImage ? formData.receiptImage.name : "📷 画像をアップロード"}
-                  </p>
-                  <p className="text-xs text-gray-600 mt-1">JPG, PNG形式 (最大5MB)</p>
-                </label>
-              </div>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="w-full border-2 border-blue-300 rounded px-3 py-2 focus:outline-none focus:border-blue-500"
+              />
+              {formData.receiptImage && (
+                <p className="text-sm text-green-600 mt-2">
+                  ✓ {formData.receiptImage.name}
+                </p>
+              )}
             </CardContent>
           </Card>
 
           {/* Notes */}
-          <Card className="border-2 border-gray-300 shadow-md">
+          <Card className="border-2 border-blue-300 shadow-md">
             <CardHeader>
               <CardTitle className="text-base">その他報告・相談事項</CardTitle>
             </CardHeader>
             <CardContent>
-              <textarea
+              <Textarea
                 name="notes"
                 value={formData.notes}
                 onChange={handleInputChange}
-                placeholder="特に報告することがあればお書きください"
-                rows={4}
-                className="w-full border-2 border-gray-300 rounded px-3 py-2 focus:outline-none focus:border-blue-500 resize-none"
+                placeholder="その他、報告や相談したいことがあれば入力してください"
+                className="border-2 border-blue-300 focus:border-blue-500 min-h-[100px]"
               />
             </CardContent>
           </Card>
 
           {/* Submit Button */}
-          <Button
-            type="submit"
-            className="w-full py-6 text-lg font-bold bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 shadow-lg text-white"
-          >
-            日報を送信
+          <Button type="submit" className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white py-6 text-lg font-bold shadow-lg">
+            日報を提出
           </Button>
         </form>
       )}
 
-      {/* Submitted Confirmation */}
+      {/* Submitted */}
       {step === "submitted" && (
-        <div className="p-4 space-y-4">
-          <Card className="bg-gradient-to-r from-green-50 to-green-100 border-2 border-green-300 shadow-lg">
-            <CardContent className="pt-6 text-center space-y-4">
-              <CheckCircle size={48} className="text-green-600 mx-auto" />
-              <h2 className="text-2xl font-bold text-green-800">送信完了！</h2>
-              <p className="text-sm text-green-900">
-                日報が送信されました。<br />
-                お疲れ様でした。
+        <div className="p-4">
+          <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-300 shadow-lg">
+            <CardContent className="pt-6 text-center">
+              <CheckCircle className="h-16 w-16 text-green-600 mx-auto mb-4" />
+              <h2 className="text-2xl font-bold text-green-800 mb-2">提出完了</h2>
+              <p className="text-green-700 mb-4">
+                日報が正常に提出されました。お疲れ様でした！
               </p>
-              <div className="bg-white p-4 rounded border-l-4 border-l-green-600 text-left text-sm text-slate-700 space-y-2">
-                <p><strong>配達件数合計：</strong> {total}件</p>
-                <p><strong>宅配便：</strong> {formData.parcel || "0"}件</p>
-                <p><strong>ポスト投函：</strong> {formData.post || "0"}件</p>
-                <p><strong>大型荷物：</strong> {formData.large || "0"}件</p>
-              </div>
+              <Button
+                onClick={() => setLocation("/staff-home")}
+                className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white"
+              >
+                ホームに戻る
+              </Button>
             </CardContent>
           </Card>
-
-          <Button
-            onClick={() => setLocation("/")}
-            className="w-full py-6 text-lg font-bold bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 shadow-lg text-white"
-          >
-            ホームに戻る
-          </Button>
         </div>
       )}
     </div>

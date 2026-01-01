@@ -6,6 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useLocation } from "wouter";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from "recharts";
 import { AlertTriangle, Users, Truck, FileText, ChevronDown, ChevronUp, Eye, Edit2, Save, X, Plus, Calendar } from "lucide-react";
+import DeliveryTrendCharts from "@/components/DeliveryTrendCharts";
+import VehicleRepairReception from "@/components/VehicleRepairReception";
 
 const staffDeliveryData = [
   { id: 1, name: "田中太郎", parcel: 25, post: 12, large: 8, total: 45, checkIn: "08:00", status: "稼働中", assignedVehicle: "軽トラック1", joinDate: "2024-01-15" },
@@ -30,6 +32,19 @@ const vehicleData = [
   { id: 3, name: "軽トラック3", plate: "岐阜◎54321", type: "軽トラック", assignedTo: "鈴木一郎", inspection: "2026-04-05", oil: "2026-03-05", status: "正常", repairCount: 0, totalCost: 0 },
 ];
 
+// 修理履歴データ（車両IDごと）
+const initialRepairRecords: Record<number, Array<{ id: number; date: string; category: string; description: string; cost: number }>> = {
+  1: [
+    { id: 1, date: "2025-11-15", category: "エンジン修理", description: "エンジンオイル漏れ修理", cost: 18000 },
+    { id: 2, date: "2025-12-05", category: "タイヤ交換", description: "フロント2本交換", cost: 12000 },
+    { id: 3, date: "2025-12-28", category: "ブレーキ修理", description: "ブレーキパッド交換", cost: 15000 },
+  ],
+  2: [
+    { id: 1, date: "2025-12-10", category: "バッテリー交換", description: "バッテリー交換", cost: 15000 },
+  ],
+  3: [],
+};
+
 const dailyReportsHistory = [
   { id: 1, staffName: "田中太郎", date: "2026-01-01", parcel: 35, post: 20, large: 10, total: 65, area: "中川区", trouble: "なし" },
   { id: 2, staffName: "佐藤花子", date: "2026-01-01", parcel: 28, post: 18, large: 6, total: 52, area: "中村区", trouble: "なし" },
@@ -48,6 +63,7 @@ export default function AdminHome() {
   const [showAddVehicleDialog, setShowAddVehicleDialog] = useState(false);
   const [showAddStaffDialog, setShowAddStaffDialog] = useState(false);
   const [showReportHistoryDialog, setShowReportHistoryDialog] = useState(false);
+  const [repairRecords, setRepairRecords] = useState(initialRepairRecords);
 
   const handleLogout = () => {
     localStorage.removeItem("userType");
@@ -61,6 +77,17 @@ export default function AdminHome() {
 
   const toggleReportExpand = (reportId: number) => {
     setExpandedReport(expandedReport === reportId ? null : reportId);
+  };
+
+  const handleAddRepair = (vehicleId: number, repair: Omit<{ id: number; date: string; category: string; description: string; cost: number }, "id">) => {
+    setRepairRecords((prev) => {
+      const vehicleRepairs = prev[vehicleId] || [];
+      const newId = vehicleRepairs.length > 0 ? Math.max(...vehicleRepairs.map(r => r.id)) + 1 : 1;
+      return {
+        ...prev,
+        [vehicleId]: [...vehicleRepairs, { ...repair, id: newId }],
+      };
+    });
   };
 
   return (
@@ -312,6 +339,11 @@ export default function AdminHome() {
               </CardContent>
             </Card>
           </div>
+
+          {/* Weekly and Monthly Trend Charts */}
+          <div className="mt-6">
+            <DeliveryTrendCharts />
+          </div>
         </TabsContent>
 
         {/* Vehicles Tab */}
@@ -432,6 +464,18 @@ export default function AdminHome() {
                       </div>
                     </CardContent>
                   </Card>
+                )}
+
+                {/* Repair Reception Component */}
+                {editingVehicle === vehicle.id && (
+                  <div className="mt-3">
+                    <VehicleRepairReception
+                      vehicleId={vehicle.id}
+                      vehicleName={vehicle.name}
+                      repairRecords={repairRecords[vehicle.id] || []}
+                      onAddRepair={(repair) => handleAddRepair(vehicle.id, repair)}
+                    />
+                  </div>
                 )}
               </div>
             ))}
