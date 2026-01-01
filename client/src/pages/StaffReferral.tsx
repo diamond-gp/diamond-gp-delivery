@@ -1,130 +1,263 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useLocation } from "wouter";
-import { ArrowLeft, QrCode } from "lucide-react";
+import { ArrowLeft, CheckCircle, QrCode } from "lucide-react";
+
+const commitmentOptions = ["今すぐ", "1ヶ月以内", "3ヶ月以内", "相談したい"];
 
 export default function StaffReferral() {
   const [, setLocation] = useLocation();
-  const [step, setStep] = useState<"form" | "qr">("form");
+  const [step, setStep] = useState<"method" | "form" | "qr" | "submitted">("method");
+  const [referralMethod, setReferralMethod] = useState<"direct" | "form" | null>(null);
   const [formData, setFormData] = useState({
     referreeName: "",
     referreePhoneNumber: "",
-    referreeAddress: "",
+    referrerName: "",
+    referrerPhoneNumber: "",
+    experience: "",
     startDate: "",
-    commitment: "気になる",
+    commitment: "",
   });
-  const [qrCode, setQrCode] = useState<string | null>(null);
+  const [qrCode] = useState("https://line.me/R/ti/p/diamond-gp-referral");
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Generate QR code data
-    const qrData = `https://diamond-gp.example.com/admin/referral/${Math.random().toString(36).substr(2, 9)}`;
-    setQrCode(qrData);
-    setStep("qr");
+    // 管理者へ通知を送信（実装例）
+    console.log("紹介フォーム送信:", formData);
+    alert("紹介情報が管理者に送信されました。ご協力ありがとうございます！");
+    setStep("submitted");
   };
 
-  const handleDownloadQR = () => {
-    alert("QRコードをダウンロードしました");
+  const handleBack = () => {
+    if (step === "method") {
+      setLocation("/");
+    } else if (step === "form" || step === "qr") {
+      setStep("method");
+    } else {
+      setStep("method");
+    }
   };
-
-  const commitmentOptions = ["気になる", "検討している", "すぐに働きたい"];
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-20">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 pb-20">
       {/* Header */}
-      <div className="bg-blue-600 text-white p-4 sticky top-0 z-10 flex items-center">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            if (step === "qr") {
-              setStep("form");
-            } else {
-              setLocation("/staff");
-            }
-          }}
-          className="text-white hover:bg-blue-700 mr-2"
-        >
-          <ArrowLeft size={20} />
-        </Button>
-        <img src="/diamond-logo.png" alt="Diamond Logo" className="h-8 w-8 mr-2" />
-        <h1 className="text-xl font-bold">人材紹介</h1>
+      <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-4 sticky top-0 z-10 shadow-lg">
+        <div className="flex items-center gap-3">
+          <img src="/diamond-logo.png" alt="Diamond Logo" className="h-10 w-10" />
+          <div>
+            <h1 className="text-xl font-bold">人材紹介</h1>
+            <p className="text-xs text-blue-100">配送ドライバーを紹介してください</p>
+          </div>
+        </div>
       </div>
 
-      {step === "form" ? (
-        <form onSubmit={handleSubmit} className="p-4 space-y-4">
+      {/* Back Button */}
+      {step !== "method" && (
+        <div className="p-4">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleBack}
+            className="flex items-center gap-2"
+          >
+            <ArrowLeft size={16} />
+            戻る
+          </Button>
+        </div>
+      )}
+
+      {/* Method Selection */}
+      {step === "method" && (
+        <div className="p-4 space-y-4">
+          <Card className="bg-white border-2 border-blue-200 hover:shadow-lg transition">
+            <CardHeader>
+              <CardTitle className="text-base text-slate-800">紹介方法を選択</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Button
+                onClick={() => {
+                  setReferralMethod("direct");
+                  setStep("qr");
+                }}
+                className="w-full py-6 text-lg font-bold bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 shadow-lg"
+              >
+                <QrCode className="mr-2" size={20} />
+                直接紹介（QRコード表示）
+              </Button>
+              <Button
+                onClick={() => {
+                  setReferralMethod("form");
+                  setStep("form");
+                }}
+                variant="outline"
+                className="w-full py-6 text-lg font-bold border-2 border-blue-300 hover:bg-blue-50"
+              >
+                フォーム送信（管理者に通知）
+              </Button>
+            </CardContent>
+          </Card>
+
           <Card className="bg-blue-50 border-blue-200">
             <CardContent className="pt-4">
               <p className="text-sm text-blue-900">
-                配送ドライバーとして働きたい方を紹介してください。紹介者情報を入力すると、QRコードが生成されます。
+                <strong>直接紹介：</strong> QRコードを相手に共有して、直接紹介できます。<br />
+                <strong>フォーム送信：</strong> 紹介者情報を入力して送信すると、管理者に通知されます。
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* QR Code Display */}
+      {step === "qr" && (
+        <div className="p-4 space-y-4">
+          <Card className="bg-white border-2 border-green-300 shadow-lg">
+            <CardHeader>
+              <CardTitle className="text-base text-slate-800 flex items-center gap-2">
+                <CheckCircle size={20} className="text-green-600" />
+                LINE紹介QRコード
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col items-center justify-center py-8 space-y-4">
+              <img src="/qr-code.png" alt="LINE QR Code" className="w-56 h-56 border-4 border-blue-300 rounded-lg shadow-lg" />
+              <p className="text-sm text-slate-700 text-center font-semibold">
+                上記のQRコードをLINEでスキャンして、<br />
+                紹介を登録してください
+              </p>
+              <div className="text-xs text-gray-600 bg-gray-50 p-3 rounded w-full text-center">
+                <p>このQRコードを相手に共有することで、</p>
+                <p>直接紹介ができます。</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Button
+            onClick={() => setStep("method")}
+            variant="outline"
+            className="w-full"
+          >
+            別の方法を選択
+          </Button>
+        </div>
+      )}
+
+      {/* Form Submission */}
+      {step === "form" && (
+        <form onSubmit={handleSubmit} className="p-4 space-y-4">
+          <Card className="bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200">
+            <CardContent className="pt-4">
+              <p className="text-sm text-blue-900 font-semibold">
+                配送ドライバーとして働きたい方の情報を入力してください。<br />
+                送信すると、管理者に通知されます。
               </p>
             </CardContent>
           </Card>
 
-          {/* Referree Name */}
-          <Card>
+          {/* Referree Info Section */}
+          <div className="bg-white p-4 rounded-lg border-2 border-blue-300 shadow-md">
+            <h3 className="font-bold text-slate-800 mb-3 text-blue-600">紹介したい方の情報</h3>
+            
+            <Card className="mb-3 border-blue-200">
+              <CardHeader>
+                <CardTitle className="text-base">氏名</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Input
+                  type="text"
+                  name="referreeName"
+                  value={formData.referreeName}
+                  onChange={handleInputChange}
+                  placeholder="例：山田太郎"
+                  required
+                  className="border-blue-300"
+                />
+              </CardContent>
+            </Card>
+
+            <Card className="border-blue-200">
+              <CardHeader>
+                <CardTitle className="text-base">電話番号</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Input
+                  type="tel"
+                  name="referreePhoneNumber"
+                  value={formData.referreePhoneNumber}
+                  onChange={handleInputChange}
+                  placeholder="例：09012345678"
+                  required
+                  className="border-blue-300"
+                />
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Referrer Info Section */}
+          <div className="bg-white p-4 rounded-lg border-2 border-green-300 shadow-md">
+            <h3 className="font-bold text-slate-800 mb-3 text-green-600">紹介者（あなた）の情報</h3>
+            
+            <Card className="mb-3 border-green-200">
+              <CardHeader>
+                <CardTitle className="text-base">氏名</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Input
+                  type="text"
+                  name="referrerName"
+                  value={formData.referrerName}
+                  onChange={handleInputChange}
+                  placeholder="例：田中花子"
+                  required
+                  className="border-green-300"
+                />
+              </CardContent>
+            </Card>
+
+            <Card className="border-green-200">
+              <CardHeader>
+                <CardTitle className="text-base">電話番号</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Input
+                  type="tel"
+                  name="referrerPhoneNumber"
+                  value={formData.referrerPhoneNumber}
+                  onChange={handleInputChange}
+                  placeholder="例：09087654321"
+                  required
+                  className="border-green-300"
+                />
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Additional Info */}
+          <Card className="border-blue-200">
             <CardHeader>
-              <CardTitle className="text-base">紹介者氏名</CardTitle>
+              <CardTitle className="text-base">配送経験</CardTitle>
             </CardHeader>
             <CardContent>
               <Input
                 type="text"
-                name="referreeName"
-                value={formData.referreeName}
+                name="experience"
+                value={formData.experience}
                 onChange={handleInputChange}
-                placeholder="例：山田太郎"
-                required
+                placeholder="例：3年、未経験 など"
+                className="border-blue-300"
               />
             </CardContent>
           </Card>
 
-          {/* Referree Phone */}
-          <Card>
+          <Card className="border-blue-200">
             <CardHeader>
-              <CardTitle className="text-base">電話番号</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Input
-                type="tel"
-                name="referreePhoneNumber"
-                value={formData.referreePhoneNumber}
-                onChange={handleInputChange}
-                placeholder="例：09012345678"
-                required
-              />
-            </CardContent>
-          </Card>
-
-          {/* Referree Address */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">住所</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Input
-                type="text"
-                name="referreeAddress"
-                value={formData.referreeAddress}
-                onChange={handleInputChange}
-                placeholder="例：愛知県名古屋市中川区..."
-              />
-            </CardContent>
-          </Card>
-
-          {/* Start Date */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">いつ頃から稼働したいか</CardTitle>
+              <CardTitle className="text-base">開始予定日</CardTitle>
             </CardHeader>
             <CardContent>
               <Input
@@ -134,12 +267,12 @@ export default function StaffReferral() {
                 onChange={handleInputChange}
                 placeholder="例：2月から、すぐに、相談したい など"
                 required
+                className="border-blue-300"
               />
             </CardContent>
           </Card>
 
-          {/* Commitment Level */}
-          <Card>
+          <Card className="border-blue-200">
             <CardHeader>
               <CardTitle className="text-base">本格的に考えている度合い</CardTitle>
             </CardHeader>
@@ -148,8 +281,10 @@ export default function StaffReferral() {
                 name="commitment"
                 value={formData.commitment}
                 onChange={handleInputChange}
-                className="w-full border rounded px-3 py-2"
+                className="w-full border-2 border-blue-300 rounded px-3 py-2 focus:outline-none focus:border-blue-500"
+                required
               >
+                <option value="">選択してください</option>
                 {commitmentOptions.map((option) => (
                   <option key={option} value={option}>
                     {option}
@@ -160,76 +295,37 @@ export default function StaffReferral() {
           </Card>
 
           {/* Submit Button */}
-          <Button type="submit" className="w-full py-6 text-lg font-bold bg-green-600 hover:bg-green-700">
-            QRコードを生成する
+          <Button
+            type="submit"
+            className="w-full py-6 text-lg font-bold bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 shadow-lg text-white"
+          >
+            管理者に送信
           </Button>
         </form>
-      ) : (
+      )}
+
+      {/* Submitted Confirmation */}
+      {step === "submitted" && (
         <div className="p-4 space-y-4">
-          <Card className="bg-green-50 border-green-200">
-            <CardContent className="pt-4">
-              <p className="text-sm text-green-900 font-semibold">
-                ✓ 人材紹介が登録されました。
+          <Card className="bg-gradient-to-r from-green-50 to-green-100 border-2 border-green-300 shadow-lg">
+            <CardContent className="pt-6 text-center space-y-4">
+              <CheckCircle size={48} className="text-green-600 mx-auto" />
+              <h2 className="text-2xl font-bold text-green-800">送信完了！</h2>
+              <p className="text-sm text-green-900">
+                紹介情報が管理者に送信されました。<br />
+                ご協力ありがとうございます。
               </p>
-              <p className="text-sm text-green-900 mt-2">
-                以下のQRコードを紹介者に共有してください。スキャンすると、管理者に自動通知されます。
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* QR Code Display */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">QRコード</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col items-center justify-center py-8">
-              <img src="/qr-code.png" alt="LINE QR Code" className="w-48 h-48 mb-4" />
-              <p className="text-xs text-gray-600 text-center">
-                上記QRコードをLINEでスキャンして、紹介を登録してください
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Referree Info Summary */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">紹介者情報</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <div className="flex justify-between">
-                <span className="text-gray-600">氏名:</span>
-                <span className="font-semibold">{formData.referreeName}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">電話:</span>
-                <span className="font-semibold">{formData.referreePhoneNumber}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">住所:</span>
-                <span className="font-semibold text-sm">{formData.referreeAddress || "未記入"}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">稼働時期:</span>
-                <span className="font-semibold">{formData.startDate}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">本気度:</span>
-                <span className="font-semibold">{formData.commitment}</span>
+              <div className="bg-white p-4 rounded border-l-4 border-l-green-600 text-left text-sm text-slate-700">
+                <p><strong>紹介者名：</strong> {formData.referreeName}</p>
+                <p><strong>電話番号：</strong> {formData.referreePhoneNumber}</p>
+                <p><strong>開始予定：</strong> {formData.startDate}</p>
               </div>
             </CardContent>
           </Card>
 
-          {/* Action Buttons */}
           <Button
-            onClick={handleDownloadQR}
-            className="w-full py-6 text-lg font-bold bg-blue-600 hover:bg-blue-700"
-          >
-            QRコードをダウンロード
-          </Button>
-          <Button
-            onClick={() => setLocation("/staff")}
-            variant="outline"
-            className="w-full py-6 text-lg font-bold"
+            onClick={() => setLocation("/")}
+            className="w-full py-6 text-lg font-bold bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 shadow-lg text-white"
           >
             ホームに戻る
           </Button>

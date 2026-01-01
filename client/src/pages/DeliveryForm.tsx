@@ -1,266 +1,288 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useLocation } from "wouter";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CheckCircle } from "lucide-react";
+
+const areas = ["愛知県（名古屋市内）", "愛知県（名古屋市外）", "岐阜県", "三重県", "その他"];
+const tomorrowStatus = ["出勤予定", "半日稼働", "未稼働"];
 
 export default function DeliveryForm() {
   const [, setLocation] = useLocation();
+  const [step, setStep] = useState<"form" | "submitted">("form");
   const [formData, setFormData] = useState({
-    reportDate: new Date().toISOString().split("T")[0],
-    assignedArea: "中川区",
-    parcelCount: 0,
-    postCount: 0,
-    largeItem160: 0,
-    largeItem170: 0,
-    largeItem180: 0,
-    largeItem200: 0,
-    largeItem210: 0,
-    observations: "",
-    troubleReport: "",
-    nextDaySchedule: "通常稼働",
-    otherNotes: "",
+    area: "",
+    parcel: "",
+    post: "",
+    large: "",
+    trouble: "",
+    tomorrow: "",
+    notes: "",
+    receiptImage: null as File | null,
   });
 
-  const [imageFile, setImageFile] = useState<File | null>(null);
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: name.includes("Count") || name.includes("Item") ? parseInt(value) || 0 : value,
-    }));
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files?.[0]) {
-      setImageFile(e.target.files[0]);
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setFormData(prev => ({ ...prev, receiptImage: e.target.files![0] }));
     }
   };
 
-  const totalDeliveries =
-    formData.parcelCount +
-    formData.postCount +
-    formData.largeItem160 +
-    formData.largeItem170 +
-    formData.largeItem180 +
-    formData.largeItem200 +
-    formData.largeItem210;
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: Submit to backend
-    alert("日報が送信されました");
-    setLocation("/staff");
+    console.log("日報送信:", formData);
+    setStep("submitted");
   };
 
-  const areas = ["中川区", "中村区", "一宮", "岐阜", "大垣", "その他"];
-  const schedules = ["通常稼働", "休暇", "半日稼働（午前）", "半日稼働（午後）"];
+  const total = (parseInt(formData.parcel) || 0) + (parseInt(formData.post) || 0) + (parseInt(formData.large) || 0);
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-20">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 pb-20">
       {/* Header */}
-      <div className="bg-blue-600 text-white p-4 sticky top-0 z-10 flex items-center">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setLocation("/staff")}
-          className="text-white hover:bg-blue-700 mr-2"
-        >
-          <ArrowLeft size={20} />
-        </Button>
-        <img src="/diamond-logo.png" alt="Diamond Logo" className="h-8 w-8 mr-2" />
-        <h1 className="text-xl font-bold">日報入力</h1>
+      <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-4 sticky top-0 z-10 shadow-lg">
+        <div className="flex items-center gap-3">
+          <img src="/diamond-logo.png" alt="Diamond Logo" className="h-10 w-10" />
+          <div>
+            <h1 className="text-xl font-bold">日報入力</h1>
+            <p className="text-xs text-blue-100">本日の配達実績を入力してください</p>
+          </div>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="p-4 space-y-4">
-        {/* Date */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">日付</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Input
-              type="date"
-              name="reportDate"
-              value={formData.reportDate}
-              onChange={handleInputChange}
-              disabled
-            />
-          </CardContent>
-        </Card>
+      {/* Back Button */}
+      <div className="p-4">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setLocation("/")}
+          className="flex items-center gap-2"
+        >
+          <ArrowLeft size={16} />
+          戻る
+        </Button>
+      </div>
 
-        {/* Area Selection */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">担当エリア</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <select
-              name="assignedArea"
-              value={formData.assignedArea}
-              onChange={handleInputChange}
-              className="w-full border rounded px-3 py-2"
-            >
-              {areas.map((area) => (
-                <option key={area} value={area}>
-                  {area}
-                </option>
-              ))}
-            </select>
-          </CardContent>
-        </Card>
+      {/* Form */}
+      {step === "form" && (
+        <form onSubmit={handleSubmit} className="p-4 space-y-4">
+          {/* Info Card */}
+          <Card className="bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200">
+            <CardContent className="pt-4">
+              <p className="text-sm text-blue-900">
+                本日の配達実績を入力してください。数字のみが記録されます。
+              </p>
+            </CardContent>
+          </Card>
 
-        {/* Delivery Counts */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">配達件数</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div>
-              <label className="block text-sm font-medium mb-1">宅配便</label>
-              <Input
-                type="number"
-                name="parcelCount"
-                value={formData.parcelCount}
+          {/* Area Selection */}
+          <Card className="border-2 border-blue-300 shadow-md">
+            <CardHeader>
+              <CardTitle className="text-base">担当エリア</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <select
+                name="area"
+                value={formData.area}
                 onChange={handleInputChange}
-                min="0"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">ポスト投函</label>
-              <Input
-                type="number"
-                name="postCount"
-                value={formData.postCount}
-                onChange={handleInputChange}
-                min="0"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">大型荷物</label>
-              <div className="space-y-2">
-                {[160, 170, 180, 200, 210].map((size) => (
-                  <div key={size} className="flex items-center gap-2">
-                    <label className="text-sm w-12">{size}cm</label>
-                    <Input
-                      type="number"
-                      name={`largeItem${size}`}
-                      value={formData[`largeItem${size}` as keyof typeof formData] as number}
-                      onChange={handleInputChange}
-                      min="0"
-                      className="flex-1"
-                    />
-                  </div>
+                className="w-full border-2 border-blue-300 rounded px-3 py-2 focus:outline-none focus:border-blue-500"
+                required
+              >
+                <option value="">選択してください</option>
+                {areas.map((area) => (
+                  <option key={area} value={area}>
+                    {area}
+                  </option>
                 ))}
+              </select>
+            </CardContent>
+          </Card>
+
+          {/* Delivery Count Section */}
+          <div className="bg-white p-4 rounded-lg border-2 border-blue-300 shadow-md space-y-3">
+            <h3 className="font-bold text-slate-800 text-blue-600">配達件数</h3>
+
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <label className="text-sm font-medium text-slate-700 w-24">宅配便</label>
+                <Input
+                  type="number"
+                  name="parcel"
+                  value={formData.parcel}
+                  onChange={handleInputChange}
+                  placeholder="0"
+                  min="0"
+                  className="flex-1 border-2 border-blue-300 focus:border-blue-500"
+                />
+                <span className="text-sm text-gray-600">件</span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label className="text-sm font-medium text-slate-700 w-24">ポスト投函</label>
+                <Input
+                  type="number"
+                  name="post"
+                  value={formData.post}
+                  onChange={handleInputChange}
+                  placeholder="0"
+                  min="0"
+                  className="flex-1 border-2 border-blue-300 focus:border-blue-500"
+                />
+                <span className="text-sm text-gray-600">件</span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label className="text-sm font-medium text-slate-700 w-24">大型荷物</label>
+                <Input
+                  type="number"
+                  name="large"
+                  value={formData.large}
+                  onChange={handleInputChange}
+                  placeholder="0"
+                  min="0"
+                  className="flex-1 border-2 border-blue-300 focus:border-blue-500"
+                />
+                <span className="text-sm text-gray-600">件</span>
               </div>
             </div>
-          </CardContent>
-        </Card>
 
-        {/* Total */}
-        <Card className="bg-blue-50 border-blue-200">
-          <CardContent className="pt-4">
-            <div className="flex justify-between items-center">
-              <span className="text-lg font-semibold">本日の配送合計</span>
-              <span className="text-3xl font-bold text-blue-600">{totalDeliveries}件</span>
+            {/* Total */}
+            <div className="bg-gradient-to-r from-blue-100 to-blue-50 p-3 rounded border-l-4 border-l-blue-600">
+              <div className="flex justify-between items-center">
+                <span className="font-bold text-slate-800">合計</span>
+                <span className="text-2xl font-bold text-blue-600">{total}件</span>
+              </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
 
-        {/* Observations */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">業務で気づいたこと</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <textarea
-              name="observations"
-              value={formData.observations}
-              onChange={handleInputChange}
-              placeholder="例：○○地区で新しい建物が建設中..."
-              className="w-full border rounded px-3 py-2 h-24"
-            />
-          </CardContent>
-        </Card>
+          {/* Trouble Report */}
+          <Card className="border-2 border-red-300 shadow-md">
+            <CardHeader>
+              <CardTitle className="text-base">トラブル・クレーム報告</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <select
+                name="trouble"
+                value={formData.trouble}
+                onChange={handleInputChange}
+                className="w-full border-2 border-red-300 rounded px-3 py-2 focus:outline-none focus:border-red-500"
+              >
+                <option value="">なし</option>
+                <option value="配達遅延">配達遅延</option>
+                <option value="破損">破損</option>
+                <option value="紛失">紛失</option>
+                <option value="顧客クレーム">顧客クレーム</option>
+                <option value="その他">その他</option>
+              </select>
+            </CardContent>
+          </Card>
 
-        {/* Trouble Report */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">トラブル・クレーム・ヒヤリハット</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <textarea
-              name="troubleReport"
-              value={formData.troubleReport}
-              onChange={handleInputChange}
-              placeholder="トラブルがあれば記入してください"
-              className="w-full border rounded px-3 py-2 h-24"
-            />
-          </CardContent>
-        </Card>
+          {/* Tomorrow Status */}
+          <Card className="border-2 border-green-300 shadow-md">
+            <CardHeader>
+              <CardTitle className="text-base">明日の稼働予定</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <select
+                name="tomorrow"
+                value={formData.tomorrow}
+                onChange={handleInputChange}
+                className="w-full border-2 border-green-300 rounded px-3 py-2 focus:outline-none focus:border-green-500"
+                required
+              >
+                <option value="">選択してください</option>
+                {tomorrowStatus.map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
+              </select>
+            </CardContent>
+          </Card>
 
-        {/* Next Day Schedule */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">明日の稼働予定</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <select
-              name="nextDaySchedule"
-              value={formData.nextDaySchedule}
-              onChange={handleInputChange}
-              className="w-full border rounded px-3 py-2"
-            >
-              {schedules.map((schedule) => (
-                <option key={schedule} value={schedule}>
-                  {schedule}
-                </option>
-              ))}
-            </select>
-          </CardContent>
-        </Card>
+          {/* Receipt Image Upload */}
+          <Card className="border-2 border-purple-300 shadow-md">
+            <CardHeader>
+              <CardTitle className="text-base">集計精算書</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="border-2 border-dashed border-purple-300 rounded-lg p-4 text-center">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="hidden"
+                  id="receipt-upload"
+                />
+                <label htmlFor="receipt-upload" className="cursor-pointer block">
+                  <p className="text-sm text-purple-600 font-semibold">
+                    {formData.receiptImage ? formData.receiptImage.name : "📷 画像をアップロード"}
+                  </p>
+                  <p className="text-xs text-gray-600 mt-1">JPG, PNG形式 (最大5MB)</p>
+                </label>
+              </div>
+            </CardContent>
+          </Card>
 
-        {/* Settlement Image Upload */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">集計精算書アップロード</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Input
-              type="file"
-              accept="image/*"
-              onChange={handleImageChange}
-              className="mb-2"
-            />
-            {imageFile && (
-              <p className="text-sm text-green-600">✓ {imageFile.name} を選択</p>
-            )}
-          </CardContent>
-        </Card>
+          {/* Notes */}
+          <Card className="border-2 border-gray-300 shadow-md">
+            <CardHeader>
+              <CardTitle className="text-base">その他報告・相談事項</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <textarea
+                name="notes"
+                value={formData.notes}
+                onChange={handleInputChange}
+                placeholder="特に報告することがあればお書きください"
+                rows={4}
+                className="w-full border-2 border-gray-300 rounded px-3 py-2 focus:outline-none focus:border-blue-500 resize-none"
+              />
+            </CardContent>
+          </Card>
 
-        {/* Other Notes */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">その他報告・相談事項</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <textarea
-              name="otherNotes"
-              value={formData.otherNotes}
-              onChange={handleInputChange}
-              placeholder="その他の報告や相談事項があれば記入してください"
-              className="w-full border rounded px-3 py-2 h-24"
-            />
-          </CardContent>
-        </Card>
+          {/* Submit Button */}
+          <Button
+            type="submit"
+            className="w-full py-6 text-lg font-bold bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 shadow-lg text-white"
+          >
+            日報を送信
+          </Button>
+        </form>
+      )}
 
-        {/* Submit Button */}
-        <Button type="submit" className="w-full py-6 text-lg font-bold bg-green-600 hover:bg-green-700">
-          日報を提出する
-        </Button>
-      </form>
+      {/* Submitted Confirmation */}
+      {step === "submitted" && (
+        <div className="p-4 space-y-4">
+          <Card className="bg-gradient-to-r from-green-50 to-green-100 border-2 border-green-300 shadow-lg">
+            <CardContent className="pt-6 text-center space-y-4">
+              <CheckCircle size={48} className="text-green-600 mx-auto" />
+              <h2 className="text-2xl font-bold text-green-800">送信完了！</h2>
+              <p className="text-sm text-green-900">
+                日報が送信されました。<br />
+                お疲れ様でした。
+              </p>
+              <div className="bg-white p-4 rounded border-l-4 border-l-green-600 text-left text-sm text-slate-700 space-y-2">
+                <p><strong>配達件数合計：</strong> {total}件</p>
+                <p><strong>宅配便：</strong> {formData.parcel || "0"}件</p>
+                <p><strong>ポスト投函：</strong> {formData.post || "0"}件</p>
+                <p><strong>大型荷物：</strong> {formData.large || "0"}件</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Button
+            onClick={() => setLocation("/")}
+            className="w-full py-6 text-lg font-bold bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 shadow-lg text-white"
+          >
+            ホームに戻る
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
