@@ -183,12 +183,9 @@ export default function StaffReferral() {
               <CardTitle className="text-base">QRコード</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center py-8">
-              <QrCode size={200} className="text-blue-600 mb-4" />
+              <img src="/qr-code.png" alt="LINE QR Code" className="w-48 h-48 mb-4" />
               <p className="text-xs text-gray-600 text-center">
-                QRコード表示エリア
-              </p>
-              <p className="text-xs text-gray-500 mt-2 text-center break-all">
-                {qrCode}
+                上記QRコードをLINEでスキャンして、紹介を登録してください
               </p>
             </CardContent>
           </Card>
