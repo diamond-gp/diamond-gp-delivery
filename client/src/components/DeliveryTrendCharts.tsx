@@ -1,25 +1,73 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { trpc } from "@/lib/trpc";
 
-// 週別推移データ（サンプル）
-const weeklyTrendData = [
-  { week: "第1週", "田中太郎": 245, "佐藤花子": 210, "鈴木一郎": 315, "山田次郎": 220 },
-  { week: "第2週", "田中太郎": 268, "佐藤花子": 230, "鈴木一郎": 340, "山田次郎": 245 },
-  { week: "第3週", "田中太郎": 255, "佐藤花子": 220, "鈴木一郎": 325, "山田次郎": 235 },
-  { week: "第4週", "田中太郎": 280, "佐藤花子": 250, "鈴木一郎": 360, "山田次郎": 260 },
-];
-
-// 月別推移データ（サンプル）
-const monthlyTrendData = [
-  { month: "10月", "田中太郎": 1050, "佐藤花子": 920, "鈴木一郎": 1350, "山田次郎": 980 },
-  { month: "11月", "田中太郎": 1120, "佐藤花子": 980, "鈴木一郎": 1420, "山田次郎": 1050 },
-  { month: "12月", "田中太郎": 1180, "佐藤花子": 1040, "鈴木一郎": 1500, "山田次郎": 1120 },
-  { month: "1月", "田中太郎": 1048, "佐藤花子": 910, "鈴木一郎": 1340, "山田次郎": 960 },
-];
-
-const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444"];
+const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316"];
 
 export default function DeliveryTrendCharts() {
+  const { data: dailyReports = [] } = trpc.dailyReport.getAll.useQuery();
+  const { data: staffs = [] } = trpc.staff.getAll.useQuery();
+
+  // Generate weekly trend data from dailyReports
+  const weeklyTrendData = (() => {
+    const last4Weeks = Array.from({ length: 4 }, (_, i) => {
+      const weekStart = new Date();
+      weekStart.setDate(weekStart.getDate() - (3 - i) * 7);
+      const weekEnd = new Date(weekStart);
+      weekEnd.setDate(weekEnd.getDate() + 6);
+      return { weekStart, weekEnd, label: `第${i + 1}週` };
+    });
+
+    return last4Weeks.map(({ weekStart, weekEnd, label }) => {
+      const weekReports = dailyReports.filter(r => {
+        const reportDate = new Date(r.reportDate);
+        return reportDate >= weekStart && reportDate <= weekEnd;
+      });
+      const result: any = { week: label };
+      
+      staffs.forEach((staff, index) => {
+        const staffReports = weekReports.filter(r => r.staffId === staff.id);
+        const totalDeliveries = staffReports.reduce((sum, r) => {
+          const largeCount = (r.largeItem160 || 0) + (r.largeItem170 || 0) + (r.largeItem180 || 0) + (r.largeItem200 || 0);
+          return sum + (r.parcelCount || 0) + (r.postCount || 0) + largeCount;
+        }, 0);
+        result[staff.accountHolder || staff.staffId] = totalDeliveries;
+      });
+      
+      return result;
+    });
+  })();
+
+  // Generate monthly trend data from dailyReports
+  const monthlyTrendData = (() => {
+    const last4Months = Array.from({ length: 4 }, (_, i) => {
+      const date = new Date();
+      date.setMonth(date.getMonth() - (3 - i));
+      return { month: date.getMonth(), year: date.getFullYear(), label: `${date.getMonth() + 1}月` };
+    });
+
+    return last4Months.map(({ month, year, label }) => {
+      const monthReports = dailyReports.filter(r => {
+        const reportDate = new Date(r.reportDate);
+        return reportDate.getMonth() === month && reportDate.getFullYear() === year;
+      });
+      const result: any = { month: label };
+      
+      staffs.forEach((staff, index) => {
+        const staffReports = monthReports.filter(r => r.staffId === staff.id);
+        const totalDeliveries = staffReports.reduce((sum, r) => {
+          const largeCount = (r.largeItem160 || 0) + (r.largeItem170 || 0) + (r.largeItem180 || 0) + (r.largeItem200 || 0);
+          return sum + (r.parcelCount || 0) + (r.postCount || 0) + largeCount;
+        }, 0);
+        result[staff.accountHolder || staff.staffId] = totalDeliveries;
+      });
+      
+      return result;
+    });
+  })();
+
+  // Get unique staff names for the chart
+  const staffNames = staffs.map(s => s.accountHolder || s.staffId);
   return (
     <div className="space-y-6">
       {/* 週別推移グラフ */}
@@ -42,10 +90,9 @@ export default function DeliveryTrendCharts() {
                 }}
               />
               <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "10px" }} />
-              <Bar dataKey="田中太郎" fill={COLORS[0]} radius={[8, 8, 0, 0]} />
-              <Bar dataKey="佐藤花子" fill={COLORS[1]} radius={[8, 8, 0, 0]} />
-              <Bar dataKey="鈴木一郎" fill={COLORS[2]} radius={[8, 8, 0, 0]} />
-              <Bar dataKey="山田次郎" fill={COLORS[3]} radius={[8, 8, 0, 0]} />
+              {staffNames.map((name, index) => (
+                <Bar key={name} dataKey={name} fill={COLORS[index % COLORS.length]} radius={[8, 8, 0, 0]} />
+              ))}
             </BarChart>
           </ResponsiveContainer>
         </CardContent>
@@ -71,10 +118,9 @@ export default function DeliveryTrendCharts() {
                 }}
               />
               <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "10px" }} />
-              <Line type="monotone" dataKey="田中太郎" stroke={COLORS[0]} strokeWidth={3} dot={{ r: 5 }} />
-              <Line type="monotone" dataKey="佐藤花子" stroke={COLORS[1]} strokeWidth={3} dot={{ r: 5 }} />
-              <Line type="monotone" dataKey="鈴木一郎" stroke={COLORS[2]} strokeWidth={3} dot={{ r: 5 }} />
-              <Line type="monotone" dataKey="山田次郎" stroke={COLORS[3]} strokeWidth={3} dot={{ r: 5 }} />
+              {staffNames.map((name, index) => (
+                <Line key={name} type="monotone" dataKey={name} stroke={COLORS[index % COLORS.length]} strokeWidth={3} dot={{ r: 5 }} />
+              ))}
             </LineChart>
           </ResponsiveContainer>
         </CardContent>

@@ -36,6 +36,13 @@ export default function AdminHome() {
     royalty: 0,
     assignedVehicleId: null as number | null
   });
+  const [newVehicleForm, setNewVehicleForm] = useState({
+    vehicleType: '',
+    licensePlate: '',
+    inspectionDueDate: '',
+    oilChangeDueDate: '',
+    assignedStaffId: null as number | null,
+  });
 
   // tRPC queries
   const { data: staffs = [], refetch: refetchStaffs } = trpc.staff.getAll.useQuery();
@@ -837,29 +844,51 @@ export default function AdminHome() {
           </DialogHeader>
           <div className="space-y-3 mt-4">
             <div>
-              <label className="block text-sm font-semibold mb-1 text-slate-700">車両名</label>
-              <input type="text" placeholder="例: 軽トラック4" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
-            </div>
-            <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">車種</label>
-              <input type="text" placeholder="例: 軽トラック" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+              <input 
+                type="text" 
+                placeholder="例: 軽トラック" 
+                className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm"
+                value={newVehicleForm.vehicleType}
+                onChange={(e) => setNewVehicleForm({ ...newVehicleForm, vehicleType: e.target.value })}
+              />
             </div>
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">ナンバープレート</label>
-              <input type="text" placeholder="例: 愛知◎12347" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+              <input 
+                type="text" 
+                placeholder="例: 愛知◎12347" 
+                className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm"
+                value={newVehicleForm.licensePlate}
+                onChange={(e) => setNewVehicleForm({ ...newVehicleForm, licensePlate: e.target.value })}
+              />
             </div>
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">車検期日</label>
-              <input type="date" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+              <input 
+                type="date" 
+                className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm"
+                value={newVehicleForm.inspectionDueDate}
+                onChange={(e) => setNewVehicleForm({ ...newVehicleForm, inspectionDueDate: e.target.value })}
+              />
             </div>
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">オイル交換期日</label>
-              <input type="date" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+              <input 
+                type="date" 
+                className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm"
+                value={newVehicleForm.oilChangeDueDate}
+                onChange={(e) => setNewVehicleForm({ ...newVehicleForm, oilChangeDueDate: e.target.value })}
+              />
             </div>
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">割当スタッフ</label>
-              <select className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm">
-                <option>未割当</option>
+              <select 
+                className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm"
+                value={newVehicleForm.assignedStaffId || ''}
+                onChange={(e) => setNewVehicleForm({ ...newVehicleForm, assignedStaffId: e.target.value ? Number(e.target.value) : null })}
+              >
+                <option value="">未割当</option>
                 {staffs.map(staff => (
                   <option key={staff.id} value={staff.id}>
                     {staff.accountHolder || staff.staffId}
@@ -867,19 +896,42 @@ export default function AdminHome() {
                 ))}
               </select>
             </div>
-            <div>
-              <label className="block text-sm font-semibold mb-1 text-slate-700">車検証</label>
-              <input type="file" accept="image/*,application/pdf" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold mb-1 text-slate-700">保険証書</label>
-              <input type="file" accept="image/*,application/pdf" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
-            </div>
             <Button
               className="w-full bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 shadow-lg"
-              onClick={() => {
-                alert("車両が追加されました");
-                setShowAddVehicleDialog(false);
+              onClick={async () => {
+                if (!newVehicleForm.vehicleType || !newVehicleForm.licensePlate || !newVehicleForm.inspectionDueDate || !newVehicleForm.oilChangeDueDate) {
+                  alert('必須項目を入力してください');
+                  return;
+                }
+                try {
+                  await addVehicleMutation.mutateAsync({
+                    vehicleType: newVehicleForm.vehicleType,
+                    licensePlate: newVehicleForm.licensePlate,
+                    inspectionDueDate: newVehicleForm.inspectionDueDate,
+                    oilChangeDueDate: newVehicleForm.oilChangeDueDate,
+                  });
+                  
+                  // Update staff's assignedVehicleId if a staff is selected
+                  if (newVehicleForm.assignedStaffId) {
+                    await updateStaffMutation.mutateAsync({
+                      id: newVehicleForm.assignedStaffId,
+                      assignedVehicleId: (await refetchVehicles()).data?.find(v => v.licensePlate === newVehicleForm.licensePlate)?.id || null,
+                    });
+                  }
+                  
+                  alert('車両が追加されました');
+                  setShowAddVehicleDialog(false);
+                  setNewVehicleForm({
+                    vehicleType: '',
+                    licensePlate: '',
+                    inspectionDueDate: '',
+                    oilChangeDueDate: '',
+                    assignedStaffId: null,
+                  });
+                } catch (error) {
+                  console.error('Failed to add vehicle:', error);
+                  alert('車両の追加に失敗しました');
+                }
               }}
             >
               <Plus size={18} className="mr-2" />

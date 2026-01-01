@@ -160,6 +160,7 @@ export const appRouter = router({
         staffId: z.string().optional(),
         phoneNumber: z.string().optional(),
         joinDate: z.string().optional(),
+        assignedVehicleId: z.number().nullable().optional(),
       }))
       .mutation(async ({ input }) => {
         const db = await getDb();
@@ -289,6 +290,21 @@ export const appRouter = router({
           totalDeliveries,
           status: "submitted",
         });
+        
+        // Notify admin about new daily report
+        try {
+          const staff = await getStaffById(input.staffId);
+          const staffName = staff?.accountHolder || staff?.staffId || `スタッフID: ${input.staffId}`;
+          const { notifyOwner } = await import("./_core/notification");
+          await notifyOwner({
+            title: `新しい日報が提出されました`,
+            content: `${staffName}が日報を提出しました。\n配達数: ${totalDeliveries}件\n報告日: ${input.reportDate.toISOString().split('T')[0]}`,
+          });
+        } catch (error) {
+          console.error("Failed to notify admin:", error);
+          // Don't throw error, just log it
+        }
+        
         return result;
       }),
     update: protectedProcedure
