@@ -8,50 +8,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import { AlertTriangle, Users, Truck, FileText, ChevronDown, ChevronUp, Eye, Edit2, Save, X, Plus, Calendar } from "lucide-react";
 import DeliveryTrendCharts from "@/components/DeliveryTrendCharts";
 import VehicleRepairReception from "@/components/VehicleRepairReception";
-
-const staffDeliveryData = [
-  { id: 1, name: "田中太郎", parcel: 25, post: 12, large: 8, total: 45, checkIn: "08:00", status: "稼働中", assignedVehicle: "軽トラック1", joinDate: "2024-01-15" },
-  { id: 2, name: "佐藤花子", parcel: 18, post: 15, large: 5, total: 38, checkIn: "08:15", status: "稼働中", assignedVehicle: "軽トラック2", joinDate: "2024-02-01" },
-  { id: 3, name: "鈴木一郎", parcel: 30, post: 18, large: 4, total: 52, checkIn: "07:45", status: "稼働中", assignedVehicle: "軽トラック3", joinDate: "2023-12-10" },
-  { id: 4, name: "山田次郎", parcel: 22, post: 14, large: 5, total: 41, checkIn: "未出勤", status: "未稼働", assignedVehicle: "未割当", joinDate: "2024-03-05" },
-];
-
-const deliveryTrendData = [
-  { date: "1/1", "田中太郎": 35, "佐藤花子": 28, "鈴木一郎": 42, "山田次郎": 30 },
-  { date: "1/2", "田中太郎": 38, "佐藤花子": 32, "鈴木一郎": 48, "山田次郎": 35 },
-  { date: "1/3", "田中太郎": 32, "佐藤花子": 30, "鈴木一郎": 40, "山田次郎": 28 },
-  { date: "1/4", "田中太郎": 42, "佐藤花子": 38, "鈴木一郎": 52, "山田次郎": 40 },
-  { date: "1/5", "田中太郎": 40, "佐藤花子": 35, "鈴木一郎": 48, "山田次郎": 38 },
-  { date: "1/6", "田中太郎": 45, "佐藤花子": 40, "鈴木一郎": 55, "山田次郎": 42 },
-  { date: "1/7", "田中太郎": 48, "佐藤花子": 42, "鈴木一郎": 58, "山田次郎": 45 },
-];
-
-const vehicleData = [
-  { id: 1, name: "軽トラック1", plate: "愛知◎12345", type: "軽トラック", assignedTo: "田中太郎", inspection: "2026-02-15", oil: "2026-01-20", status: "至急", repairCount: 3, totalCost: 45000 },
-  { id: 2, name: "軽トラック2", plate: "愛知◎12346", type: "軽トラック", assignedTo: "佐藤花子", inspection: "2026-03-10", oil: "2026-02-10", status: "警告", repairCount: 1, totalCost: 15000 },
-  { id: 3, name: "軽トラック3", plate: "岐阜◎54321", type: "軽トラック", assignedTo: "鈴木一郎", inspection: "2026-04-05", oil: "2026-03-05", status: "正常", repairCount: 0, totalCost: 0 },
-];
-
-// 修理履歴データ（車両IDごと）
-const initialRepairRecords: Record<number, Array<{ id: number; date: string; category: string; description: string; cost: number }>> = {
-  1: [
-    { id: 1, date: "2025-11-15", category: "エンジン修理", description: "エンジンオイル漏れ修理", cost: 18000 },
-    { id: 2, date: "2025-12-05", category: "タイヤ交換", description: "フロント2本交換", cost: 12000 },
-    { id: 3, date: "2025-12-28", category: "ブレーキ修理", description: "ブレーキパッド交換", cost: 15000 },
-  ],
-  2: [
-    { id: 1, date: "2025-12-10", category: "バッテリー交換", description: "バッテリー交換", cost: 15000 },
-  ],
-  3: [],
-};
-
-const dailyReportsHistory = [
-  { id: 1, staffName: "田中太郎", date: "2026-01-01", parcel: 35, post: 20, large: 10, total: 65, area: "中川区", trouble: "なし" },
-  { id: 2, staffName: "佐藤花子", date: "2026-01-01", parcel: 28, post: 18, large: 6, total: 52, area: "中村区", trouble: "なし" },
-  { id: 3, staffName: "鈴木一郎", date: "2026-01-01", parcel: 42, post: 22, large: 8, total: 72, area: "一宮", trouble: "配達遅延1件" },
-  { id: 4, staffName: "田中太郎", date: "2026-01-02", parcel: 38, post: 22, large: 8, total: 68, area: "中川区", trouble: "なし" },
-  { id: 5, staffName: "佐藤花子", date: "2026-01-02", parcel: 32, post: 20, large: 5, total: 57, area: "中村区", trouble: "なし" },
-];
+import { trpc } from "@/lib/trpc";
 
 export default function AdminHome() {
   const [, setLocation] = useLocation();
@@ -64,7 +21,133 @@ export default function AdminHome() {
   const [showAddStaffDialog, setShowAddStaffDialog] = useState(false);
   const [showReportHistoryDialog, setShowReportHistoryDialog] = useState(false);
   const [showAddReferralDialog, setShowAddReferralDialog] = useState(false);
-  const [repairRecords, setRepairRecords] = useState(initialRepairRecords);
+  const [newStaffForm, setNewStaffForm] = useState({
+    staffId: '',
+    phoneNumber: '',
+    name: '',
+    address: '',
+    bankInfo: '',
+    joinDate: '',
+    dispatchCompany: '',
+    priceParcel: 0,
+    pricePost: 0,
+    priceLarge: 0,
+    monthlyLease: 0,
+    royalty: 0,
+    assignedVehicleId: null as number | null
+  });
+
+  // tRPC queries
+  const { data: staffs = [], refetch: refetchStaffs } = trpc.staff.getAll.useQuery();
+  const { data: vehicles = [], refetch: refetchVehicles } = trpc.vehicle.getAll.useQuery();
+  const { data: dailyReports = [], refetch: refetchReports } = trpc.dailyReport.getAll.useQuery();
+  
+  // tRPC mutations
+  const addStaffMutation = trpc.staff.add.useMutation({
+    onSuccess: () => refetchStaffs(),
+  });
+  const addVehicleMutation = trpc.vehicle.add.useMutation({
+    onSuccess: () => refetchVehicles(),
+  });
+  const updateStaffMutation = trpc.staff.update.useMutation({
+    onSuccess: () => refetchStaffs(),
+  });
+  const updateVehicleMutation = trpc.vehicle.update.useMutation({
+    onSuccess: () => refetchVehicles(),
+  });
+  const deleteStaffMutation = trpc.staff.delete.useMutation({
+    onSuccess: () => refetchStaffs(),
+  });
+  const deleteVehicleMutation = trpc.vehicle.delete.useMutation({
+    onSuccess: () => refetchVehicles(),
+  });
+  
+  const [repairRecords, setRepairRecords] = useState<Record<number, Array<{ id: number; date: string; category: string; description: string; cost: number }>>>({})
+
+  // Transform database data to display format
+  const staffDeliveryData = staffs.map(staff => {
+    // Calculate today's delivery stats from dailyReports
+    const today = new Date().toISOString().split('T')[0];
+    const todayReport = dailyReports.find(r => r.staffId === staff.id && r.reportDate instanceof Date && r.reportDate.toISOString().split('T')[0] === today);
+    
+    const largeCount = (todayReport?.largeItem160 || 0) + (todayReport?.largeItem170 || 0) + (todayReport?.largeItem180 || 0) + (todayReport?.largeItem200 || 0);
+    
+    return {
+      id: staff.id,
+      name: staff.staffId, // Use staffId as display name
+      parcel: todayReport?.parcelCount || 0,
+      post: todayReport?.postCount || 0,
+      large: largeCount,
+      total: (todayReport?.parcelCount || 0) + (todayReport?.postCount || 0) + largeCount,
+      checkIn: "未出勤", // TODO: Implement check-in tracking
+      status: staff.status === "active" ? "稼働中" : "未稼働",
+      assignedVehicle: staff.assignedVehicleId ? `車両${staff.assignedVehicleId}` : "未割当",
+      joinDate: staff.joinDate || "",
+      staffId: staff.staffId,
+      phoneNumber: staff.phoneNumber,
+      assignedAreaId: staff.assignedAreaId,
+      bankName: staff.bankName,
+      accountNumber: staff.accountNumber,
+    };
+  });
+
+  const vehicleData = vehicles.map(vehicle => ({
+    id: vehicle.id,
+    name: `車両${vehicle.id}`,
+    plate: vehicle.licensePlate,
+    type: vehicle.vehicleType,
+    assignedTo: vehicle.assignedStaffId ? `スタッフ${vehicle.assignedStaffId}` : "未割当",
+    inspection: vehicle.inspectionDueDate instanceof Date ? vehicle.inspectionDueDate.toISOString().split('T')[0] : vehicle.inspectionDueDate,
+    oil: vehicle.oilChangeDueDate instanceof Date ? vehicle.oilChangeDueDate.toISOString().split('T')[0] : vehicle.oilChangeDueDate,
+    status: vehicle.status === "available" ? "正常" : vehicle.status === "maintenance" ? "修理中" : "使用不可",
+    repairCount: vehicle.repairCount || 0,
+    totalCost: Number(vehicle.totalRepairCost) || 0,
+  }));
+
+  const dailyReportsHistory = dailyReports.map(report => {
+    const staff = staffs.find(s => s.id === report.staffId);
+    const largeCount = (report.largeItem160 || 0) + (report.largeItem170 || 0) + (report.largeItem180 || 0) + (report.largeItem200 || 0);
+    return {
+      id: report.id,
+      staffName: staff?.staffId || "不明",
+      date: report.reportDate instanceof Date ? report.reportDate.toISOString().split('T')[0] : report.reportDate,
+      parcel: report.parcelCount || 0,
+      post: report.postCount || 0,
+      large: largeCount,
+      total: (report.parcelCount || 0) + (report.postCount || 0) + largeCount,
+      area: report.assignedArea || "不明",
+      trouble: report.troubleReport || "なし",
+    };
+  });
+
+  // Generate delivery trend data from dailyReports
+  const deliveryTrendData = (() => {
+    const last7Days = Array.from({ length: 7 }, (_, i) => {
+      const date = new Date();
+      date.setDate(date.getDate() - (6 - i));
+      return date.toISOString().split('T')[0];
+    });
+
+    return last7Days.map(date => {
+      const dayReports = dailyReports.filter(r => {
+        const reportDate = r.reportDate instanceof Date ? r.reportDate.toISOString().split('T')[0] : r.reportDate;
+        return reportDate === date;
+      });
+      const result: any = { date: new Date(date).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' }) };
+      
+      staffs.forEach(staff => {
+        const staffReport = dayReports.find(r => r.staffId === staff.id);
+        if (staffReport) {
+          const largeCount = (staffReport.largeItem160 || 0) + (staffReport.largeItem170 || 0) + (staffReport.largeItem180 || 0) + (staffReport.largeItem200 || 0);
+          result[staff.staffId] = (staffReport.parcelCount || 0) + (staffReport.postCount || 0) + largeCount;
+        } else {
+          result[staff.staffId] = 0;
+        }
+      });
+      
+      return result;
+    });
+  })();
 
   const handleLogout = () => {
     localStorage.removeItem("userType");
@@ -195,7 +278,7 @@ export default function AdminHome() {
                             <span className="bg-green-100 text-green-800 px-2 py-1 rounded font-semibold">ポスト: {staff.post}件</span>
                             <span className="bg-orange-100 text-orange-800 px-2 py-1 rounded font-semibold">大型: {staff.large}件</span>
                           </div>
-                          <p className="text-sm text-gray-600 mt-2">加入日: {staff.joinDate}</p>
+                          <p className="text-sm text-gray-600 mt-2">加入日: {staff.joinDate instanceof Date ? staff.joinDate.toISOString().split('T')[0] : staff.joinDate || '未設定'}</p>
                         </div>
                         {expandedStaff === staff.id ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
                       </div>
@@ -508,7 +591,7 @@ export default function AdminHome() {
                       <div>
                         <p className="font-bold text-lg text-slate-800">{staff.name}</p>
                         <p className="text-sm text-gray-600">割当車両: {staff.assignedVehicle}</p>
-                        <p className="text-sm text-gray-600">加入日: {staff.joinDate}</p>
+                        <p className="text-sm text-gray-600">加入日: {staff.joinDate instanceof Date ? staff.joinDate.toISOString().split('T')[0] : staff.joinDate || '未設定'}</p>
                         <p className="text-sm text-gray-600">担当エリア: 中川区</p>
                         <p className="text-sm text-gray-600">振込先: 三菱UFJ銀行 名古屋支店 1234567</p>
                         <p className="text-sm text-gray-600">連絡先: 090-1234-5678</p>
@@ -556,7 +639,7 @@ export default function AdminHome() {
                       </div>
                       <div>
                         <label className="block text-sm font-semibold mb-1 text-slate-700">加入日</label>
-                        <input type="date" defaultValue={staff.joinDate} className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+                        <input type="date" defaultValue={staff.joinDate instanceof Date ? staff.joinDate.toISOString().split('T')[0] : staff.joinDate || ''} className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
                       </div>
                       
                       {/* Size-based pricing */}
@@ -717,31 +800,31 @@ export default function AdminHome() {
           <div className="space-y-3 mt-4">
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">スタッフID（ログイン用）</label>
-              <input type="text" placeholder="例: admin123" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+              <input type="text" placeholder="例: admin123" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" value={newStaffForm.staffId} onChange={(e) => setNewStaffForm({...newStaffForm, staffId: e.target.value})} />
             </div>
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">電話番号（ログイン用）</label>
-              <input type="tel" placeholder="例: 09012345678" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+              <input type="tel" placeholder="例: 09012345678" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" value={newStaffForm.phoneNumber} onChange={(e) => setNewStaffForm({...newStaffForm, phoneNumber: e.target.value})} />
             </div>
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">氏名</label>
-              <input type="text" placeholder="例: 山田太郎" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+              <input type="text" placeholder="例: 山田太郎" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" value={newStaffForm.name} onChange={(e) => setNewStaffForm({...newStaffForm, name: e.target.value})} />
             </div>
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">住所</label>
-              <input type="text" placeholder="愛知県名古屋市..." className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+              <input type="text" placeholder="愛知県名古屋市..." className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" value={newStaffForm.address} onChange={(e) => setNewStaffForm({...newStaffForm, address: e.target.value})} />
             </div>
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">振込先</label>
-              <input type="text" placeholder="銀行名・支店名・口座番号" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+              <input type="text" placeholder="銀行名・支店名・口座番号" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" value={newStaffForm.bankInfo} onChange={(e) => setNewStaffForm({...newStaffForm, bankInfo: e.target.value})} />
             </div>
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">加入日</label>
-              <input type="date" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+              <input type="date" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" value={newStaffForm.joinDate} onChange={(e) => setNewStaffForm({...newStaffForm, joinDate: e.target.value})} />
             </div>
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">出向先企業</label>
-              <input type="text" placeholder="例: ヤマト運輸" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+              <input type="text" placeholder="例: ヤマト運輸" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" value={newStaffForm.dispatchCompany} onChange={(e) => setNewStaffForm({...newStaffForm, dispatchCompany: e.target.value})} />
             </div>
 
             {/* Size-based pricing */}
@@ -750,17 +833,17 @@ export default function AdminHome() {
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <label className="text-xs text-gray-700 w-24 font-semibold">宅配便:</label>
-                  <input type="number" placeholder="1000" className="flex-1 border-2 border-blue-300 rounded-lg px-2 py-1 text-sm" />
+                  <input type="number" placeholder="1000" className="flex-1 border-2 border-blue-300 rounded-lg px-2 py-1 text-sm" value={newStaffForm.priceParcel} onChange={(e) => setNewStaffForm({...newStaffForm, priceParcel: Number(e.target.value)})} />
                   <span className="text-xs text-gray-600">円/件</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <label className="text-xs text-gray-700 w-24 font-semibold">ポスト投函:</label>
-                  <input type="number" placeholder="500" className="flex-1 border-2 border-blue-300 rounded-lg px-2 py-1 text-sm" />
+                  <input type="number" placeholder="500" className="flex-1 border-2 border-blue-300 rounded-lg px-2 py-1 text-sm" value={newStaffForm.pricePost} onChange={(e) => setNewStaffForm({...newStaffForm, pricePost: Number(e.target.value)})} />
                   <span className="text-xs text-gray-600">円/件</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <label className="text-xs text-gray-700 w-24 font-semibold">大型荷物:</label>
-                  <input type="number" placeholder="2000" className="flex-1 border-2 border-blue-300 rounded-lg px-2 py-1 text-sm" />
+                  <input type="number" placeholder="2000" className="flex-1 border-2 border-blue-300 rounded-lg px-2 py-1 text-sm" value={newStaffForm.priceLarge} onChange={(e) => setNewStaffForm({...newStaffForm, priceLarge: Number(e.target.value)})} />
                   <span className="text-xs text-gray-600">円/件</span>
                 </div>
               </div>
@@ -768,26 +851,70 @@ export default function AdminHome() {
 
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">リース代</label>
-              <input type="number" placeholder="例: 30000" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+              <input type="number" placeholder="例: 30000" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" value={newStaffForm.monthlyLease} onChange={(e) => setNewStaffForm({...newStaffForm, monthlyLease: Number(e.target.value)})} />
             </div>
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">ロイヤリティ</label>
-              <input type="number" placeholder="例: 5000" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+              <input type="number" placeholder="例: 5000" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" value={newStaffForm.royalty} onChange={(e) => setNewStaffForm({...newStaffForm, royalty: Number(e.target.value)})} />
             </div>
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">割当車両</label>
-              <select className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm">
-                <option>未割当</option>
-                <option>軽トラック1</option>
-                <option>軽トラック2</option>
-                <option>軽トラック3</option>
+              <select className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" value={newStaffForm.assignedVehicleId || ''} onChange={(e) => setNewStaffForm({...newStaffForm, assignedVehicleId: e.target.value ? Number(e.target.value) : null})}>
+                <option value="">未割当</option>
+                {vehicles.map((v) => <option key={v.id} value={v.id}>{v.vehicleType} ({v.licensePlate})</option>)}
               </select>
             </div>
             <Button
               className="w-full bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 shadow-lg"
-              onClick={() => {
-                alert("スタッフが追加されました");
-                setShowAddStaffDialog(false);
+              onClick={async () => {
+                console.log('追加ボタンがクリックされました');
+                console.log('newStaffForm:', newStaffForm);
+                try {
+                  await addStaffMutation.mutateAsync({
+                    staffId: newStaffForm.staffId,
+                    phoneNumber: newStaffForm.phoneNumber,
+                    name: newStaffForm.name,
+                    address: newStaffForm.address,
+                    bankName: newStaffForm.bankInfo.split('・')[0] || '',
+                    bankBranch: newStaffForm.bankInfo.split('・')[1] || '',
+                    accountNumber: newStaffForm.bankInfo.split('・')[2] || '',
+                    accountHolder: newStaffForm.name,
+                    accountType: 'ordinary',
+                    joinDate: newStaffForm.joinDate || new Date().toISOString().split('T')[0],
+                    dispatchCompany: newStaffForm.dispatchCompany,
+                    priceParcel: newStaffForm.priceParcel,
+                    pricePost: newStaffForm.pricePost,
+                    priceSize160: 0,
+                    priceSize170: 0,
+                    priceSize180: 0,
+                    priceSize200: 0,
+                    priceCashOnDelivery: 0,
+                    monthlyLeaseAmount: newStaffForm.monthlyLease,
+                    royaltyRate: newStaffForm.royalty,
+                    assignedVehicleId: newStaffForm.assignedVehicleId,
+                    status: 'active'
+                  });
+                  alert("スタッフが追加されました");
+                  setShowAddStaffDialog(false);
+                  setNewStaffForm({
+                    staffId: '',
+                    phoneNumber: '',
+                    name: '',
+                    address: '',
+                    bankInfo: '',
+                    joinDate: '',
+                    dispatchCompany: '',
+                    priceParcel: 0,
+                    pricePost: 0,
+                    priceLarge: 0,
+                    monthlyLease: 0,
+                    royalty: 0,
+                    assignedVehicleId: null
+                  });
+                  refetchStaffs();
+                } catch (error) {
+                  alert("スタッフの追加に失敗しました: " + (error as Error).message);
+                }
               }}
             >
               <Plus size={18} className="mr-2" />

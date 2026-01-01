@@ -27,7 +27,7 @@ import {
 } from "./db";
 import { authenticateStaff, authenticateAdmin, hashPassword } from "./auth";
 import { hasAdminAccount, createAdminAccount, verifyAdminCredentials } from "./admin-setup";
-import { staffs, attendanceRecords, dailyReports, repairReservations, staffReferrals, adminAccounts, notifications } from "../drizzle/schema";
+import { staffs, vehicles, attendanceRecords, dailyReports, repairReservations, staffReferrals, adminAccounts, notifications } from "../drizzle/schema";
 
 export const appRouter = router({
   system: systemRouter,
@@ -92,6 +92,92 @@ export const appRouter = router({
     getAll: publicProcedure.query(async () => {
       return await getAllStaffs();
     }),
+    add: publicProcedure
+      .input(z.object({
+        staffId: z.string(),
+        phoneNumber: z.string(),
+        name: z.string().optional(),
+        address: z.string().optional(),
+        bankName: z.string().optional(),
+        bankBranch: z.string().optional(),
+        accountType: z.string().optional(),
+        accountNumber: z.string().optional(),
+        accountHolder: z.string().optional(),
+        joinDate: z.string().optional(),
+        dispatchCompany: z.string().optional(),
+        assignedAreaId: z.number().optional(),
+        priceParcel: z.number().optional(),
+        pricePost: z.number().optional(),
+        priceSize160: z.number().optional(),
+        priceSize170: z.number().optional(),
+        priceSize180: z.number().optional(),
+        priceSize200: z.number().optional(),
+        priceCashOnDelivery: z.number().optional(),
+        monthlyLeaseAmount: z.number().optional(),
+        royaltyRate: z.number().optional(),
+        referrerId: z.number().optional(),
+        assignedVehicleId: z.number().nullable().optional(),
+        profileImageUrl: z.string().optional(),
+        status: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database connection failed" });
+        const staffData: any = {
+          userId: 1, // Default user ID for now
+          staffId: input.staffId,
+          phoneNumber: input.phoneNumber,
+        };
+        if (input.name) staffData.name = input.name;
+        if (input.address) staffData.address = input.address;
+        if (input.bankName) staffData.bankName = input.bankName;
+        if (input.bankBranch) staffData.bankBranch = input.bankBranch;
+        if (input.accountType) staffData.accountType = input.accountType;
+        if (input.accountNumber) staffData.accountNumber = input.accountNumber;
+        if (input.accountHolder) staffData.accountHolder = input.accountHolder;
+        if (input.joinDate) staffData.joinDate = new Date(input.joinDate);
+        if (input.dispatchCompany) staffData.dispatchCompany = input.dispatchCompany;
+        if (input.assignedAreaId) staffData.assignedAreaId = input.assignedAreaId;
+        if (input.priceParcel !== undefined) staffData.priceParcel = input.priceParcel;
+        if (input.pricePost !== undefined) staffData.pricePost = input.pricePost;
+        if (input.priceSize160 !== undefined) staffData.priceSize160 = input.priceSize160;
+        if (input.priceSize170 !== undefined) staffData.priceSize170 = input.priceSize170;
+        if (input.priceSize180 !== undefined) staffData.priceSize180 = input.priceSize180;
+        if (input.priceSize200 !== undefined) staffData.priceSize200 = input.priceSize200;
+        if (input.priceCashOnDelivery !== undefined) staffData.priceCashOnDelivery = input.priceCashOnDelivery;
+        if (input.monthlyLeaseAmount !== undefined) staffData.monthlyLeaseAmount = input.monthlyLeaseAmount;
+        if (input.royaltyRate !== undefined) staffData.royaltyRate = input.royaltyRate;
+        if (input.referrerId) staffData.referrerId = input.referrerId;
+        if (input.assignedVehicleId !== undefined) staffData.assignedVehicleId = input.assignedVehicleId;
+        if (input.profileImageUrl) staffData.profileImageUrl = input.profileImageUrl;
+        if (input.status) staffData.status = input.status;
+        const [result] = await db.insert(staffs).values(staffData);
+        return { success: true, id: result.insertId };
+      }),
+    update: publicProcedure
+      .input(z.object({
+        id: z.number(),
+        staffId: z.string().optional(),
+        phoneNumber: z.string().optional(),
+        joinDate: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database connection failed" });
+        const { id, joinDate, ...data } = input;
+        const updateData: any = { ...data };
+        if (joinDate) updateData.joinDate = new Date(joinDate);
+        await db.update(staffs).set(updateData).where(eq(staffs.id, id));
+        return { success: true };
+      }),
+    delete: publicProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database connection failed" });
+        await db.delete(staffs).where(eq(staffs.id, input.id));
+        return { success: true };
+      }),
   }),
 
   // Vehicle procedures
@@ -108,6 +194,51 @@ export const appRouter = router({
       .input(z.object({ vehicleId: z.number() }))
       .query(async ({ input }) => {
         return await getVehicleById(input.vehicleId);
+      }),
+    add: publicProcedure
+      .input(z.object({
+        vehicleType: z.string(),
+        licensePlate: z.string(),
+        inspectionDueDate: z.string(),
+        oilChangeDueDate: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database connection failed" });
+        const vehicleData = {
+          vehicleType: input.vehicleType,
+          licensePlate: input.licensePlate,
+          inspectionDueDate: new Date(input.inspectionDueDate),
+          oilChangeDueDate: new Date(input.oilChangeDueDate),
+        };
+        const [result] = await db.insert(vehicles).values(vehicleData);
+        return { success: true, id: result.insertId };
+      }),
+    update: publicProcedure
+      .input(z.object({
+        id: z.number(),
+        vehicleType: z.string().optional(),
+        licensePlate: z.string().optional(),
+        inspectionDueDate: z.string().optional(),
+        oilChangeDueDate: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database connection failed" });
+        const { id, inspectionDueDate, oilChangeDueDate, ...data } = input;
+        const updateData: any = { ...data };
+        if (inspectionDueDate) updateData.inspectionDueDate = new Date(inspectionDueDate);
+        if (oilChangeDueDate) updateData.oilChangeDueDate = new Date(oilChangeDueDate);
+        await db.update(vehicles).set(updateData).where(eq(vehicles.id, id));
+        return { success: true };
+      }),
+    delete: publicProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database connection failed" });
+        await db.delete(vehicles).where(eq(vehicles.id, input.id));
+        return { success: true };
       }),
   }),
 
