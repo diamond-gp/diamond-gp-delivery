@@ -63,6 +63,7 @@ export default function AdminHome() {
   const [showAddVehicleDialog, setShowAddVehicleDialog] = useState(false);
   const [showAddStaffDialog, setShowAddStaffDialog] = useState(false);
   const [showReportHistoryDialog, setShowReportHistoryDialog] = useState(false);
+  const [showAddReferralDialog, setShowAddReferralDialog] = useState(false);
   const [repairRecords, setRepairRecords] = useState(initialRepairRecords);
 
   const handleLogout = () => {
@@ -508,6 +509,9 @@ export default function AdminHome() {
                         <p className="font-bold text-lg text-slate-800">{staff.name}</p>
                         <p className="text-sm text-gray-600">割当車両: {staff.assignedVehicle}</p>
                         <p className="text-sm text-gray-600">加入日: {staff.joinDate}</p>
+                        <p className="text-sm text-gray-600">担当エリア: 中川区</p>
+                        <p className="text-sm text-gray-600">振込先: 三菱UFJ銀行 名古屋支店 1234567</p>
+                        <p className="text-sm text-gray-600">連絡先: 090-1234-5678</p>
                       </div>
                       <Button
                         size="sm"
@@ -526,6 +530,10 @@ export default function AdminHome() {
                 {editingStaff === staff.id && (
                   <Card className="mt-2 bg-gradient-to-r from-blue-50 to-white border-2 border-blue-300 shadow-lg">
                     <CardContent className="pt-4 space-y-3">
+                      <div>
+                        <label className="block text-sm font-semibold mb-1 text-slate-700">プロフィール画像</label>
+                        <input type="file" accept="image/*" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+                      </div>
                       <div>
                         <label className="block text-sm font-semibold mb-1 text-slate-700">スタッフID</label>
                         <input type="text" placeholder="例: admin123" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
@@ -628,7 +636,10 @@ export default function AdminHome() {
                     </div>
                   </div>
                 </div>
-                <Button className="w-full mt-4 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg">
+                <Button 
+                  className="w-full mt-4 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg"
+                  onClick={() => setShowAddReferralDialog(true)}
+                >
                   <Plus size={18} className="mr-2" />
                   紹介関係を追加
                 </Button>
@@ -814,6 +825,49 @@ export default function AdminHome() {
                 </CardContent>
               </Card>
             ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Referral Dialog */}
+      <Dialog open={showAddReferralDialog} onOpenChange={setShowAddReferralDialog}>
+        <DialogContent className="bg-white max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold text-slate-800">紹介関係を追加</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 mt-4">
+            <div>
+              <label className="block text-sm font-semibold mb-1 text-slate-700">紹介者（既存スタッフ）</label>
+              <select className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm">
+                <option>選択してください</option>
+                <option>田中太郎</option>
+                <option>佐藤花子</option>
+                <option>鈴木一郎</option>
+                <option>山田次郎</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold mb-1 text-slate-700">被紹介者（新規または既存スタッフ）</label>
+              <input type="text" placeholder="例: 渡辺太郎" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold mb-1 text-slate-700">紹介日</label>
+              <input type="date" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold mb-1 text-slate-700">備考</label>
+              <textarea placeholder="紹介に関する追加情報" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" rows={3} />
+            </div>
+            <Button
+              className="w-full bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 shadow-lg"
+              onClick={() => {
+                alert("紹介関係が追加されました");
+                setShowAddReferralDialog(false);
+              }}
+            >
+              <Plus size={18} className="mr-2" />
+              追加
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

@@ -37,7 +37,7 @@ export default function StaffReferral() {
 
   const handleBack = () => {
     if (step === "method") {
-      setLocation("/");
+      setLocation("/staff");
     } else if (step === "form" || step === "qr") {
       setStep("method");
     } else {
@@ -60,7 +60,7 @@ export default function StaffReferral() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setLocation("/staff-home")}
+            onClick={() => setLocation("/staff")}
             className="text-white hover:bg-blue-500"
           >
             <ArrowLeft className="h-5 w-5" />

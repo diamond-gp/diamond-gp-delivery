@@ -54,6 +54,7 @@ export const staffs = mysqlTable("staffs", {
   royaltyRate: decimal("royaltyRate", { precision: 5, scale: 2 }), // ロイヤリティ率
   referrerId: int("referrerId"), // 紹介者のスタッフID
   assignedVehicleId: int("assignedVehicleId"), // 割り当てられた車両ID
+  profileImageUrl: text("profileImageUrl"), // プロフィール画像URL
   status: mysqlEnum("status", ["active", "inactive", "suspended"]).default("active"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
