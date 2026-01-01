@@ -297,3 +297,24 @@
 - [ ] dailyReportsテーブルのSELECT文エラーを修正
 - [ ] vehiclesテーブルのSELECT文エラーを修正
 - [ ] staffsテーブルのSELECT文エラーを修正
+
+
+## 第11次改善要件（データベーススキーマ完全同期・日報提出機能実装）
+
+### データベーススキーマの完全同期
+- [x] staffsテーブルに不足しているカラムを追加（priceParcel, pricePost等）priceSize160, priceSize170, priceSize180, priceSize200, priceCashOnDelivery, monthlyLeaseAmount, royaltyRate）
+- [x] dailyReportsテーブルに不足しているカラムを追加（assignedAreaId等）
+- [x] vehiclesテーブルに不足しているカラムを追加
+- [x] データベーススキーマとDrizzle ORMスキーマの完全一致を確認
+
+### 日報提出機能の実装
+- [x] スタッフページの日報提出フォームとデータベースの連携を確認
+- [x] 日報提出時のデータ保存処理を実装
+- [x] 日報提出後に管理者ページで確認できることを検証
+- [x] 日報提出機能のテストを作成・実行
+
+### 動作確認
+- [x] ブラウザUIでスタッフ登録機能をテスト
+- [x] ブラウザUIで日報提出機能をテスト
+- [x] 管理者ページで日報一覧が正しく表示されることを確認
+- [x] すべてのエラーが解消されていることを確認

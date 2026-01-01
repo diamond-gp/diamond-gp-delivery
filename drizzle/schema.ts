@@ -51,7 +51,7 @@ export const staffs = mysqlTable("staffs", {
   priceSize200: decimal("priceSize200", { precision: 10, scale: 2 }), // 200サイズ
   priceCashOnDelivery: decimal("priceCashOnDelivery", { precision: 10, scale: 2 }), // 代引き
   monthlyLeaseAmount: decimal("monthlyLeaseAmount", { precision: 10, scale: 2 }), // 月額リース代
-  royaltyRate: decimal("royaltyRate", { precision: 5, scale: 2 }), // ロイヤリティ率
+  royaltyRate: decimal("royaltyRate", { precision: 10, scale: 2 }), // ロイヤリティ（金額）
   referrerId: int("referrerId"), // 紹介者のスタッフID
   assignedVehicleId: int("assignedVehicleId"), // 割り当てられた車両ID
   profileImageUrl: text("profileImageUrl"), // プロフィール画像URL
