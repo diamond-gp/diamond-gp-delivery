@@ -96,7 +96,6 @@ export const appRouter = router({
       .input(z.object({
         staffId: z.string(),
         phoneNumber: z.string(),
-        name: z.string().optional(),
         address: z.string().optional(),
         bankName: z.string().optional(),
         bankBranch: z.string().optional(),
@@ -124,11 +123,11 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database connection failed" });
         const staffData: any = {
-          userId: 1, // Default user ID for now
+          userId: null,
           staffId: input.staffId,
           phoneNumber: input.phoneNumber,
         };
-        if (input.name) staffData.name = input.name;
+
         if (input.address) staffData.address = input.address;
         if (input.bankName) staffData.bankName = input.bankName;
         if (input.bankBranch) staffData.bankBranch = input.bankBranch;

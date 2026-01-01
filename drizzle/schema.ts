@@ -30,7 +30,7 @@ export type InsertUser = typeof users.$inferInsert;
  */
 export const staffs = mysqlTable("staffs", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
+  userId: int("userId"),
   staffId: varchar("staffId", { length: 50 }).notNull().unique(), // Custom staff ID
   phoneNumber: varchar("phoneNumber", { length: 20 }).notNull(),
   address: text("address"),

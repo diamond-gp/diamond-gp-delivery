@@ -816,7 +816,7 @@ export default function AdminHome() {
             </div>
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">振込先</label>
-              <input type="text" placeholder="銀行名・支店名・口座番号" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" value={newStaffForm.bankInfo} onChange={(e) => setNewStaffForm({...newStaffForm, bankInfo: e.target.value})} />
+              <input type="text" placeholder="例: 大垣共立銀行・本店・1234567" className="w-full border-2 border-blue-300 rounded-lg px-3 py-2 text-sm" value={newStaffForm.bankInfo} onChange={(e) => setNewStaffForm({...newStaffForm, bankInfo: e.target.value})} />
             </div>
             <div>
               <label className="block text-sm font-semibold mb-1 text-slate-700">加入日</label>
@@ -870,14 +870,15 @@ export default function AdminHome() {
                 console.log('追加ボタンがクリックされました');
                 console.log('newStaffForm:', newStaffForm);
                 try {
+                  // 銀行情報を分割（全角スペースまたは「・」で区切る）
+                  const bankInfoParts = newStaffForm.bankInfo.split(/[・\s　]+/).filter(p => p.trim());
                   await addStaffMutation.mutateAsync({
                     staffId: newStaffForm.staffId,
                     phoneNumber: newStaffForm.phoneNumber,
-                    name: newStaffForm.name,
                     address: newStaffForm.address,
-                    bankName: newStaffForm.bankInfo.split('・')[0] || '',
-                    bankBranch: newStaffForm.bankInfo.split('・')[1] || '',
-                    accountNumber: newStaffForm.bankInfo.split('・')[2] || '',
+                    bankName: bankInfoParts[0] || '',
+                    bankBranch: bankInfoParts[1] || '',
+                    accountNumber: bankInfoParts[2] || '',
                     accountHolder: newStaffForm.name,
                     accountType: 'ordinary',
                     joinDate: newStaffForm.joinDate || new Date().toISOString().split('T')[0],

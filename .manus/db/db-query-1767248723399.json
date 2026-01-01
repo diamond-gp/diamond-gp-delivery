@@ -1,0 +1,73 @@
+{
+  "query": "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'staffs' AND TABLE_SCHEMA = DATABASE() ORDER BY ORDINAL_POSITION;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'staffs' AND TABLE_SCHEMA = DATABASE() ORDER BY ORDINAL_POSITION;",
+  "rows": [
+    {
+      "COLUMN_NAME": "id"
+    },
+    {
+      "COLUMN_NAME": "userId"
+    },
+    {
+      "COLUMN_NAME": "staffId"
+    },
+    {
+      "COLUMN_NAME": "phoneNumber"
+    },
+    {
+      "COLUMN_NAME": "address"
+    },
+    {
+      "COLUMN_NAME": "bankName"
+    },
+    {
+      "COLUMN_NAME": "bankBranch"
+    },
+    {
+      "COLUMN_NAME": "accountType"
+    },
+    {
+      "COLUMN_NAME": "accountNumber"
+    },
+    {
+      "COLUMN_NAME": "accountHolder"
+    },
+    {
+      "COLUMN_NAME": "joinDate"
+    },
+    {
+      "COLUMN_NAME": "dispatchCompany"
+    },
+    {
+      "COLUMN_NAME": "assignedAreaId"
+    },
+    {
+      "COLUMN_NAME": "unitPrice"
+    },
+    {
+      "COLUMN_NAME": "monthlyLeaseAmount"
+    },
+    {
+      "COLUMN_NAME": "royaltyRate"
+    },
+    {
+      "COLUMN_NAME": "referrerId"
+    },
+    {
+      "COLUMN_NAME": "status"
+    },
+    {
+      "COLUMN_NAME": "createdAt"
+    },
+    {
+      "COLUMN_NAME": "updatedAt"
+    },
+    {
+      "COLUMN_NAME": "profileImageUrl"
+    }
+  ],
+  "messages": [],
+  "stdout": "COLUMN_NAME\nid\nuserId\nstaffId\nphoneNumber\naddress\nbankName\nbankBranch\naccountType\naccountNumber\naccountHolder\njoinDate\ndispatchCompany\nassignedAreaId\nunitPrice\nmonthlyLeaseAmount\nroyaltyRate\nreferrerId\nstatus\ncreatedAt\nupdatedAt\nprofileImageUrl\n",
+  "stderr": "",
+  "execution_time_ms": 1515
+}
