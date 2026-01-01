@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal, boolean, date } from "drizzle-orm/mysql-core";
+import { boolean, date, decimal, int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -41,10 +41,19 @@ export const staffs = mysqlTable("staffs", {
   accountHolder: varchar("accountHolder", { length: 100 }),
   joinDate: date("joinDate"),
   dispatchCompany: varchar("dispatchCompany", { length: 100 }), // 出向先企業
-  unitPrice: decimal("unitPrice", { precision: 10, scale: 2 }), // 単価
+  assignedAreaId: int("assignedAreaId"), // 担当エリアID（マスター参照）
+  // 単価（サイズ別）
+  priceParcel: decimal("priceParcel", { precision: 10, scale: 2 }), // 宅配便
+  pricePost: decimal("pricePost", { precision: 10, scale: 2 }), // ポスト投函
+  priceSize160: decimal("priceSize160", { precision: 10, scale: 2 }), // 160サイズ
+  priceSize170: decimal("priceSize170", { precision: 10, scale: 2 }), // 170サイズ
+  priceSize180: decimal("priceSize180", { precision: 10, scale: 2 }), // 180サイズ
+  priceSize200: decimal("priceSize200", { precision: 10, scale: 2 }), // 200サイズ
+  priceCashOnDelivery: decimal("priceCashOnDelivery", { precision: 10, scale: 2 }), // 代引き
   monthlyLeaseAmount: decimal("monthlyLeaseAmount", { precision: 10, scale: 2 }), // 月額リース代
   royaltyRate: decimal("royaltyRate", { precision: 5, scale: 2 }), // ロイヤリティ率
   referrerId: int("referrerId"), // 紹介者のスタッフID
+  assignedVehicleId: int("assignedVehicleId"), // 割り当てられた車両ID
   status: mysqlEnum("status", ["active", "inactive", "suspended"]).default("active"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -52,6 +61,22 @@ export const staffs = mysqlTable("staffs", {
 
 export type Staff = typeof staffs.$inferSelect;
 export type InsertStaff = typeof staffs.$inferInsert;
+
+/**
+ * Area master table for managing delivery areas
+ */
+export const areaMasters = mysqlTable("areaMasters", {
+  id: int("id").autoincrement().primaryKey(),
+  areaName: varchar("areaName", { length: 100 }).notNull().unique(), // エリア名
+  prefecture: varchar("prefecture", { length: 50 }).notNull(), // 都道府県
+  displayOrder: int("displayOrder").default(0), // 表示順
+  isActive: boolean("isActive").default(true),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type AreaMaster = typeof areaMasters.$inferSelect;
+export type InsertAreaMaster = typeof areaMasters.$inferInsert;
 
 /**
  * Vehicles table for managing delivery vehicles
@@ -62,6 +87,8 @@ export const vehicles = mysqlTable("vehicles", {
   licensePlate: varchar("licensePlate", { length: 20 }).notNull().unique(), // ナンバープレート
   inspectionDueDate: date("inspectionDueDate").notNull(), // 車検期日
   oilChangeDueDate: date("oilChangeDueDate").notNull(), // オイル交換期日
+  inspectionCertUrl: varchar("inspectionCertUrl", { length: 500 }), // 車検証URL
+  insuranceCertUrl: varchar("insuranceCertUrl", { length: 500 }), // 保険証書URL
   totalRepairCost: decimal("totalRepairCost", { precision: 12, scale: 2 }).default("0"),
   repairCount: int("repairCount").default(0),
   assignedStaffId: int("assignedStaffId"), // 割り当てられたスタッフID
@@ -74,20 +101,38 @@ export type Vehicle = typeof vehicles.$inferSelect;
 export type InsertVehicle = typeof vehicles.$inferInsert;
 
 /**
+ * Vehicle repair details table for tracking individual repairs
+ */
+export const vehicleRepairDetails = mysqlTable("vehicleRepairDetails", {
+  id: int("id").autoincrement().primaryKey(),
+  vehicleId: int("vehicleId").notNull(),
+  repairDate: date("repairDate").notNull(), // 修理日
+  repairCategory: varchar("repairCategory", { length: 100 }).notNull(), // 修理科目
+  repairCost: decimal("repairCost", { precision: 10, scale: 2 }).notNull(), // 修理費用
+  description: text("description"), // 詳細説明
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type VehicleRepairDetail = typeof vehicleRepairDetails.$inferSelect;
+export type InsertVehicleRepairDetail = typeof vehicleRepairDetails.$inferInsert;
+
+/**
  * Daily reports table for tracking delivery performance
  */
 export const dailyReports = mysqlTable("dailyReports", {
   id: int("id").autoincrement().primaryKey(),
   staffId: int("staffId").notNull(),
   reportDate: date("reportDate").notNull(),
-  assignedArea: varchar("assignedArea", { length: 100 }).notNull(), // 担当エリア
+  assignedAreaId: int("assignedAreaId"), // 担当エリアID（マスター参照）
+  assignedArea: varchar("assignedArea", { length: 100 }).notNull(), // 担当エリア名（表示用）
   parcelCount: int("parcelCount").default(0), // 宅配便
   postCount: int("postCount").default(0), // ポスト投函
-  largeItem160: int("largeItem160").default(0),
-  largeItem170: int("largeItem170").default(0),
-  largeItem180: int("largeItem180").default(0),
-  largeItem200: int("largeItem200").default(0),
-  largeItem210: int("largeItem210").default(0),
+  largeItem160: int("largeItem160").default(0), // 160サイズ
+  largeItem170: int("largeItem170").default(0), // 170サイズ
+  largeItem180: int("largeItem180").default(0), // 180サイズ
+  largeItem200: int("largeItem200").default(0), // 200サイズ
+  cashOnDelivery: int("cashOnDelivery").default(0), // 代引き
   totalDeliveries: int("totalDeliveries").default(0), // 自動計算
   observations: text("observations"), // 業務で気づいたこと
   troubleReport: text("troubleReport"), // トラブル・クレーム・ヒヤリハット
@@ -113,6 +158,7 @@ export const attendanceRecords = mysqlTable("attendanceRecords", {
   checkInTime: timestamp("checkInTime"),
   checkOutTime: timestamp("checkOutTime"),
   status: mysqlEnum("status", ["working", "half_day_am", "half_day_pm", "absent"]).default("working"),
+  canCancel: boolean("canCancel").default(true), // キャンセル可能フラグ
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
