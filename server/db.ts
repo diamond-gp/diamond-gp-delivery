@@ -109,6 +109,22 @@ export async function getStaffById(staffId: number) {
   return result.length > 0 ? result[0] : undefined;
 }
 
+export async function getStaffByStaffIdAndPhone(staffId: string, phoneNumber: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(staffs)
+    .where(eq(staffs.staffId, staffId))
+    .limit(1);
+  
+  if (result.length === 0) return undefined;
+  
+  const staff = result[0];
+  // Verify phone number matches
+  if (staff.phoneNumber !== phoneNumber) return undefined;
+  
+  return staff;
+}
+
 export async function getAllStaffs() {
   const db = await getDb();
   if (!db) return [];

@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
-import { getAdminByAdminId, getStaffByUserId } from "./db";
+import { getAdminByAdminId, getStaffByUserId, getStaffByStaffIdAndPhone } from "./db";
 
 /**
  * パスワードをハッシュ化する
@@ -20,32 +20,43 @@ export function verifyPassword(password: string, hash: string): boolean {
  * スタッフ認証（ID + 電話番号）
  */
 export async function authenticateStaff(staffId: string, phoneNumber: string) {
-  // This will be implemented with actual staff lookup
-  // For now, return dummy data for demo purposes
-  if (staffId === "admin123" && phoneNumber === "09012345678") {
-    return {
-      id: 1,
-      staffId: "admin123",
-      phoneNumber: "09012345678",
-      name: "テストドライバー",
-    };
+  console.log('[authenticateStaff] Attempting to authenticate staff:', staffId, phoneNumber);
+  const staff = await getStaffByStaffIdAndPhone(staffId, phoneNumber);
+  
+  if (!staff) {
+    console.log('[authenticateStaff] Staff not found or phone number mismatch');
+    return null;
   }
-  return null;
+  
+  if (staff.status !== 'active') {
+    console.log('[authenticateStaff] Staff account is not active:', staff.status);
+    return null;
+  }
+  
+  console.log('[authenticateStaff] Authentication successful for staff:', staff.id);
+  return staff;
 }
 
 /**
  * 管理者認証（ID + パスワード）
  */
 export async function authenticateAdmin(adminId: string, password: string) {
+  console.log('[authenticateAdmin] Attempting to authenticate admin:', adminId);
   const admin = await getAdminByAdminId(adminId);
-  if (!admin) return null;
-  
-  // Use bcrypt to verify password
-  const isValid = await bcrypt.compare(password, admin.passwordHash);
-  if (!isValid) {
+  if (!admin) {
+    console.log('[authenticateAdmin] Admin not found:', adminId);
     return null;
   }
   
+  console.log('[authenticateAdmin] Admin found, verifying password...');
+  // Use bcrypt to verify password
+  const isValid = await bcrypt.compare(password, admin.passwordHash);
+  if (!isValid) {
+    console.log('[authenticateAdmin] Password verification failed');
+    return null;
+  }
+  
+  console.log('[authenticateAdmin] Authentication successful');
   return admin;
 }
 

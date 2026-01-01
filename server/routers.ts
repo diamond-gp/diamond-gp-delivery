@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import {
   getStaffByUserId,
   getStaffById,
+  getStaffByStaffIdAndPhone,
   getAllStaffs,
   getVehiclesByStaffId,
   getAllVehicles,

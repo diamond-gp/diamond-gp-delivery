@@ -1,0 +1,22 @@
+{
+  "query": "SELECT staffId, phoneNumber, accountHolder, status FROM staffs WHERE status = 'active';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute SELECT staffId, phoneNumber, accountHolder, status FROM staffs WHERE status = 'active';",
+  "rows": [
+    {
+      "staffId": "TEST_STAFF_001",
+      "phoneNumber": "09087654321",
+      "accountHolder": "NULL",
+      "status": "active"
+    },
+    {
+      "staffId": "twataru",
+      "phoneNumber": "08036389652",
+      "accountHolder": "wataru tawada",
+      "status": "active"
+    }
+  ],
+  "messages": [],
+  "stdout": "staffId\tphoneNumber\taccountHolder\tstatus\nTEST_STAFF_001\t09087654321\tNULL\tactive\ntwataru\t08036389652\twataru tawada\tactive\n",
+  "stderr": "",
+  "execution_time_ms": 1590
+}

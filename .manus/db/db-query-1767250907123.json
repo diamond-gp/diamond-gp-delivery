@@ -1,0 +1,28 @@
+{
+  "query": "SELECT id, staffId, phoneNumber, address, bankName, accountHolder, status FROM staffs;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute SELECT id, staffId, phoneNumber, address, bankName, accountHolder, status FROM staffs;",
+  "rows": [
+    {
+      "id": "2",
+      "staffId": "TEST_STAFF_001",
+      "phoneNumber": "09087654321",
+      "address": "NULL",
+      "bankName": "NULL",
+      "accountHolder": "NULL",
+      "status": "active"
+    },
+    {
+      "id": "9",
+      "staffId": "twataru",
+      "phoneNumber": "08036389652",
+      "address": "浅中",
+      "bankName": "大垣共立銀行",
+      "accountHolder": "wataru tawada",
+      "status": "active"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tstaffId\tphoneNumber\taddress\tbankName\taccountHolder\tstatus\n2\tTEST_STAFF_001\t09087654321\tNULL\tNULL\tNULL\tactive\n9\ttwataru\t08036389652\t浅中\t大垣共立銀行\twataru tawada\tactive\n",
+  "stderr": "",
+  "execution_time_ms": 1493
+}
