@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal, boolean, date } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -25,4 +25,170 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+/**
+ * Staff table for managing delivery drivers
+ */
+export const staffs = mysqlTable("staffs", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  staffId: varchar("staffId", { length: 50 }).notNull().unique(), // Custom staff ID
+  phoneNumber: varchar("phoneNumber", { length: 20 }).notNull(),
+  address: text("address"),
+  bankName: varchar("bankName", { length: 100 }),
+  bankBranch: varchar("bankBranch", { length: 100 }),
+  accountType: varchar("accountType", { length: 20 }), // 普通/当座
+  accountNumber: varchar("accountNumber", { length: 50 }),
+  accountHolder: varchar("accountHolder", { length: 100 }),
+  joinDate: date("joinDate"),
+  dispatchCompany: varchar("dispatchCompany", { length: 100 }), // 出向先企業
+  unitPrice: decimal("unitPrice", { precision: 10, scale: 2 }), // 単価
+  monthlyLeaseAmount: decimal("monthlyLeaseAmount", { precision: 10, scale: 2 }), // 月額リース代
+  royaltyRate: decimal("royaltyRate", { precision: 5, scale: 2 }), // ロイヤリティ率
+  referrerId: int("referrerId"), // 紹介者のスタッフID
+  status: mysqlEnum("status", ["active", "inactive", "suspended"]).default("active"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Staff = typeof staffs.$inferSelect;
+export type InsertStaff = typeof staffs.$inferInsert;
+
+/**
+ * Vehicles table for managing delivery vehicles
+ */
+export const vehicles = mysqlTable("vehicles", {
+  id: int("id").autoincrement().primaryKey(),
+  vehicleType: varchar("vehicleType", { length: 100 }).notNull(), // 車種
+  licensePlate: varchar("licensePlate", { length: 20 }).notNull().unique(), // ナンバープレート
+  inspectionDueDate: date("inspectionDueDate").notNull(), // 車検期日
+  oilChangeDueDate: date("oilChangeDueDate").notNull(), // オイル交換期日
+  totalRepairCost: decimal("totalRepairCost", { precision: 12, scale: 2 }).default("0"),
+  repairCount: int("repairCount").default(0),
+  assignedStaffId: int("assignedStaffId"), // 割り当てられたスタッフID
+  status: mysqlEnum("status", ["available", "maintenance", "retired"]).default("available"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Vehicle = typeof vehicles.$inferSelect;
+export type InsertVehicle = typeof vehicles.$inferInsert;
+
+/**
+ * Daily reports table for tracking delivery performance
+ */
+export const dailyReports = mysqlTable("dailyReports", {
+  id: int("id").autoincrement().primaryKey(),
+  staffId: int("staffId").notNull(),
+  reportDate: date("reportDate").notNull(),
+  assignedArea: varchar("assignedArea", { length: 100 }).notNull(), // 担当エリア
+  parcelCount: int("parcelCount").default(0), // 宅配便
+  postCount: int("postCount").default(0), // ポスト投函
+  largeItem160: int("largeItem160").default(0),
+  largeItem170: int("largeItem170").default(0),
+  largeItem180: int("largeItem180").default(0),
+  largeItem200: int("largeItem200").default(0),
+  largeItem210: int("largeItem210").default(0),
+  totalDeliveries: int("totalDeliveries").default(0), // 自動計算
+  observations: text("observations"), // 業務で気づいたこと
+  troubleReport: text("troubleReport"), // トラブル・クレーム・ヒヤリハット
+  nextDaySchedule: varchar("nextDaySchedule", { length: 50 }), // 明日の稼働予定
+  settlementImageUrl: varchar("settlementImageUrl", { length: 500 }), // 集計精算書画像URL
+  settlementImageKey: varchar("settlementImageKey", { length: 500 }), // S3キー
+  otherNotes: text("otherNotes"), // その他報告・相談事項
+  status: mysqlEnum("status", ["draft", "submitted", "confirmed"]).default("draft"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type DailyReport = typeof dailyReports.$inferSelect;
+export type InsertDailyReport = typeof dailyReports.$inferInsert;
+
+/**
+ * Attendance records table
+ */
+export const attendanceRecords = mysqlTable("attendanceRecords", {
+  id: int("id").autoincrement().primaryKey(),
+  staffId: int("staffId").notNull(),
+  attendanceDate: date("attendanceDate").notNull(),
+  checkInTime: timestamp("checkInTime"),
+  checkOutTime: timestamp("checkOutTime"),
+  status: mysqlEnum("status", ["working", "half_day_am", "half_day_pm", "absent"]).default("working"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type AttendanceRecord = typeof attendanceRecords.$inferSelect;
+export type InsertAttendanceRecord = typeof attendanceRecords.$inferInsert;
+
+/**
+ * Repair reservations table
+ */
+export const repairReservations = mysqlTable("repairReservations", {
+  id: int("id").autoincrement().primaryKey(),
+  vehicleId: int("vehicleId").notNull(),
+  staffId: int("staffId").notNull(),
+  reservationDate: date("reservationDate").notNull(),
+  repairType: varchar("repairType", { length: 100 }).notNull(), // 修理種別
+  description: text("description"),
+  status: mysqlEnum("status", ["pending", "confirmed", "completed", "cancelled"]).default("pending"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type RepairReservation = typeof repairReservations.$inferSelect;
+export type InsertRepairReservation = typeof repairReservations.$inferInsert;
+
+/**
+ * Staff referrals table for tracking recruitment
+ */
+export const staffReferrals = mysqlTable("staffReferrals", {
+  id: int("id").autoincrement().primaryKey(),
+  referrerStaffId: int("referrerStaffId").notNull(), // 紹介者
+  referreeName: varchar("referreeName", { length: 100 }).notNull(),
+  referreePhoneNumber: varchar("referreePhoneNumber", { length: 20 }).notNull(),
+  referreeAddress: text("referreeAddress"),
+  startDate: varchar("startDate", { length: 50 }), // いつ頃から稼働したいか
+  commitment: varchar("commitment", { length: 50 }), // 気になる/検討している/すぐに働きたい
+  qrCodeData: text("qrCodeData"), // QRコード用データ
+  status: mysqlEnum("status", ["pending", "approved", "rejected", "hired"]).default("pending"),
+  adminNotified: boolean("adminNotified").default(false),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type StaffReferral = typeof staffReferrals.$inferSelect;
+export type InsertStaffReferral = typeof staffReferrals.$inferInsert;
+
+/**
+ * Admin authentication table for custom admin login
+ */
+export const adminAccounts = mysqlTable("adminAccounts", {
+  id: int("id").autoincrement().primaryKey(),
+  adminId: varchar("adminId", { length: 50 }).notNull().unique(),
+  passwordHash: varchar("passwordHash", { length: 255 }).notNull(),
+  name: varchar("name", { length: 100 }),
+  email: varchar("email", { length: 320 }),
+  status: mysqlEnum("status", ["active", "inactive"]).default("active"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type AdminAccount = typeof adminAccounts.$inferSelect;
+export type InsertAdminAccount = typeof adminAccounts.$inferInsert;
+
+/**
+ * Notifications table
+ */
+export const notifications = mysqlTable("notifications", {
+  id: int("id").autoincrement().primaryKey(),
+  adminId: int("adminId"), // 管理者ID
+  title: varchar("title", { length: 255 }).notNull(),
+  content: text("content"),
+  type: varchar("type", { length: 50 }), // repair_reservation, staff_referral, etc
+  relatedId: int("relatedId"), // 関連するレコードID
+  isRead: boolean("isRead").default(false),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = typeof notifications.$inferInsert;

@@ -1,10 +1,34 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
+import { eq } from "drizzle-orm";
+import {
+  getStaffByUserId,
+  getStaffById,
+  getAllStaffs,
+  getVehiclesByStaffId,
+  getAllVehicles,
+  getVehicleById,
+  getDailyReportsByStaffId,
+  getDailyReportByStaffAndDate,
+  getAllDailyReports,
+  getAttendanceByStaffAndDate,
+  getAttendanceByStaffId,
+  getRepairReservationsByVehicleId,
+  getAllRepairReservations,
+  getStaffReferralsByReferrer,
+  getAllStaffReferrals,
+  getNotificationsByAdminId,
+  createNotification,
+  getDb,
+} from "./db";
+import { authenticateStaff, authenticateAdmin, hashPassword } from "./auth";
+import { staffs, attendanceRecords, dailyReports, repairReservations, staffReferrals, adminAccounts, notifications } from "../drizzle/schema";
 
 export const appRouter = router({
-    // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
@@ -15,14 +39,266 @@ export const appRouter = router({
         success: true,
       } as const;
     }),
+    staffLogin: publicProcedure
+      .input(z.object({ staffId: z.string(), phoneNumber: z.string() }))
+      .mutation(async ({ input }) => {
+        const staff = await authenticateStaff(input.staffId, input.phoneNumber);
+        if (!staff) {
+          throw new TRPCError({ code: "UNAUTHORIZED", message: "Invalid credentials" });
+        }
+        return { success: true, staffId: staff.id };
+      }),
+    adminLogin: publicProcedure
+      .input(z.object({ adminId: z.string(), password: z.string() }))
+      .mutation(async ({ input }) => {
+        const admin = await authenticateAdmin(input.adminId, input.password);
+        if (!admin) {
+          throw new TRPCError({ code: "UNAUTHORIZED", message: "Invalid credentials" });
+        }
+        return { success: true, adminId: admin.id };
+      }),
   }),
 
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+  // Staff procedures
+  staff: router({
+    getProfile: protectedProcedure.query(async ({ ctx }) => {
+      if (!ctx.user) throw new TRPCError({ code: "UNAUTHORIZED" });
+      const staff = await getStaffByUserId(ctx.user.id);
+      return staff;
+    }),
+    getAll: publicProcedure.query(async () => {
+      return await getAllStaffs();
+    }),
+  }),
+
+  // Vehicle procedures
+  vehicle: router({
+    getByStaffId: protectedProcedure
+      .input(z.object({ staffId: z.number() }))
+      .query(async ({ input }) => {
+        return await getVehiclesByStaffId(input.staffId);
+      }),
+    getAll: publicProcedure.query(async () => {
+      return await getAllVehicles();
+    }),
+    getById: publicProcedure
+      .input(z.object({ vehicleId: z.number() }))
+      .query(async ({ input }) => {
+        return await getVehicleById(input.vehicleId);
+      }),
+  }),
+
+  // Daily report procedures
+  dailyReport: router({
+    getByStaffId: protectedProcedure
+      .input(z.object({ staffId: z.number(), limit: z.number().optional() }))
+      .query(async ({ input }) => {
+        return await getDailyReportsByStaffId(input.staffId, input.limit);
+      }),
+    getByStaffAndDate: protectedProcedure
+      .input(z.object({ staffId: z.number(), reportDate: z.date() }))
+      .query(async ({ input }) => {
+        return await getDailyReportByStaffAndDate(input.staffId, input.reportDate);
+      }),
+    getAll: publicProcedure.query(async () => {
+      return await getAllDailyReports();
+    }),
+    create: protectedProcedure
+      .input(z.object({
+        staffId: z.number(),
+        reportDate: z.date(),
+        assignedArea: z.string(),
+        parcelCount: z.number(),
+        postCount: z.number(),
+        largeItem160: z.number(),
+        largeItem170: z.number(),
+        largeItem180: z.number(),
+        largeItem200: z.number(),
+        largeItem210: z.number(),
+        observations: z.string().optional(),
+        troubleReport: z.string().optional(),
+        nextDaySchedule: z.string().optional(),
+        settlementImageUrl: z.string().optional(),
+        settlementImageKey: z.string().optional(),
+        otherNotes: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+        
+        const totalDeliveries = input.parcelCount + input.postCount + 
+          input.largeItem160 + input.largeItem170 + input.largeItem180 + 
+          input.largeItem200 + input.largeItem210;
+        
+        const result = await db.insert(dailyReports).values({
+          ...input,
+          totalDeliveries,
+          status: "submitted",
+        });
+        return result;
+      }),
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        staffId: z.number(),
+        reportDate: z.date(),
+        assignedArea: z.string(),
+        parcelCount: z.number(),
+        postCount: z.number(),
+        largeItem160: z.number(),
+        largeItem170: z.number(),
+        largeItem180: z.number(),
+        largeItem200: z.number(),
+        largeItem210: z.number(),
+        observations: z.string().optional(),
+        troubleReport: z.string().optional(),
+        nextDaySchedule: z.string().optional(),
+        settlementImageUrl: z.string().optional(),
+        settlementImageKey: z.string().optional(),
+        otherNotes: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+        
+        const totalDeliveries = input.parcelCount + input.postCount + 
+          input.largeItem160 + input.largeItem170 + input.largeItem180 + 
+          input.largeItem200 + input.largeItem210;
+        
+        const result = await db.update(dailyReports)
+          .set({
+            ...input,
+            totalDeliveries,
+            updatedAt: new Date(),
+          })
+          .where(eq(dailyReports.id, input.id));
+        return result;
+      }),
+  }),
+
+  // Attendance procedures
+  attendance: router({
+    getByStaffAndDate: protectedProcedure
+      .input(z.object({ staffId: z.number(), attendanceDate: z.date() }))
+      .query(async ({ input }) => {
+        return await getAttendanceByStaffAndDate(input.staffId, input.attendanceDate);
+      }),
+    getByStaffId: protectedProcedure
+      .input(z.object({ staffId: z.number(), limit: z.number().optional() }))
+      .query(async ({ input }) => {
+        return await getAttendanceByStaffId(input.staffId, input.limit);
+      }),
+    checkIn: protectedProcedure
+      .input(z.object({ staffId: z.number(), attendanceDate: z.date() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+        
+        const existing = await getAttendanceByStaffAndDate(input.staffId, input.attendanceDate);
+        if (existing) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Already checked in today" });
+        }
+        
+        const result = await db.insert(attendanceRecords).values({
+          staffId: input.staffId,
+          attendanceDate: input.attendanceDate,
+          checkInTime: new Date(),
+          status: "working",
+        });
+        return result;
+      }),
+  }),
+
+  // Repair reservation procedures
+  repairReservation: router({
+    getByVehicleId: publicProcedure
+      .input(z.object({ vehicleId: z.number() }))
+      .query(async ({ input }) => {
+        return await getRepairReservationsByVehicleId(input.vehicleId);
+      }),
+    getAll: publicProcedure.query(async () => {
+      return await getAllRepairReservations();
+    }),
+    create: protectedProcedure
+      .input(z.object({
+        vehicleId: z.number(),
+        staffId: z.number(),
+        reservationDate: z.date(),
+        repairType: z.string(),
+        description: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+        
+        const result = await db.insert(repairReservations).values({
+          ...input,
+          status: "pending",
+        });
+        
+        // Notify admin
+        // await createNotification({
+        //   adminId: 1, // TODO: Get actual admin ID
+        //   title: "修理予約が登録されました",
+        //   content: `スタッフが修理予約を登録しました。`,
+        //   type: "repair_reservation",
+        //   relatedId: result.insertId,
+        // });
+        
+        return result;
+      }),
+  }),
+
+  // Staff referral procedures
+  staffReferral: router({
+    getByReferrer: protectedProcedure
+      .input(z.object({ referrerStaffId: z.number() }))
+      .query(async ({ input }) => {
+        return await getStaffReferralsByReferrer(input.referrerStaffId);
+      }),
+    getAll: publicProcedure.query(async () => {
+      return await getAllStaffReferrals();
+    }),
+    create: protectedProcedure
+      .input(z.object({
+        referrerStaffId: z.number(),
+        referreeName: z.string(),
+        referreePhoneNumber: z.string(),
+        referreeAddress: z.string().optional(),
+        startDate: z.string(),
+        commitment: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+        
+        const result = await db.insert(staffReferrals).values({
+          ...input,
+          status: "pending",
+          adminNotified: false,
+        });
+        
+        // Notify admin
+        // await createNotification({
+        //   adminId: 1, // TODO: Get actual admin ID
+        //   title: "人材紹介が登録されました",
+        //   content: `${input.referreeName}さんが紹介されました。`,
+        //   type: "staff_referral",
+        //   relatedId: result.insertId,
+        // });
+        
+        return result;
+      }),
+  }),
+
+  // Notification procedures
+  notification: router({
+    getByAdminId: protectedProcedure
+      .input(z.object({ adminId: z.number() }))
+      .query(async ({ input }) => {
+        return await getNotificationsByAdminId(input.adminId);
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

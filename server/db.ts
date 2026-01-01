@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, and, gte, lte, desc, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, staffs, vehicles, dailyReports, attendanceRecords, repairReservations, staffReferrals, adminAccounts, notifications } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -89,4 +89,133 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// Staff queries
+export async function getStaffByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(staffs).where(eq(staffs.userId, userId)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getStaffById(staffId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(staffs).where(eq(staffs.id, staffId)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getAllStaffs() {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(staffs).where(eq(staffs.status, "active"));
+}
+
+// Vehicle queries
+export async function getVehiclesByStaffId(staffId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(vehicles).where(eq(vehicles.assignedStaffId, staffId));
+}
+
+export async function getAllVehicles() {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(vehicles);
+}
+
+export async function getVehicleById(vehicleId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(vehicles).where(eq(vehicles.id, vehicleId)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+// Daily report queries
+export async function getDailyReportsByStaffId(staffId: number, limit?: number) {
+  const db = await getDb();
+  if (!db) return [];
+  let query = db.select().from(dailyReports).where(eq(dailyReports.staffId, staffId)).orderBy(desc(dailyReports.reportDate));
+  if (limit) query = query.limit(limit) as any;
+  return await query;
+}
+
+export async function getDailyReportByStaffAndDate(staffId: number, reportDate: Date) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(dailyReports).where(
+    and(eq(dailyReports.staffId, staffId), eq(dailyReports.reportDate, reportDate))
+  ).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getAllDailyReports() {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(dailyReports).orderBy(desc(dailyReports.reportDate));
+}
+
+// Attendance queries
+export async function getAttendanceByStaffAndDate(staffId: number, attendanceDate: Date) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(attendanceRecords).where(
+    and(eq(attendanceRecords.staffId, staffId), eq(attendanceRecords.attendanceDate, attendanceDate))
+  ).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getAttendanceByStaffId(staffId: number, limit?: number) {
+  const db = await getDb();
+  if (!db) return [];
+  let query = db.select().from(attendanceRecords).where(eq(attendanceRecords.staffId, staffId)).orderBy(desc(attendanceRecords.attendanceDate));
+  if (limit) query = query.limit(limit) as any;
+  return await query;
+}
+
+// Repair reservation queries
+export async function getRepairReservationsByVehicleId(vehicleId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(repairReservations).where(eq(repairReservations.vehicleId, vehicleId));
+}
+
+export async function getAllRepairReservations() {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(repairReservations).orderBy(desc(repairReservations.createdAt));
+}
+
+// Staff referral queries
+export async function getStaffReferralsByReferrer(referrerStaffId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(staffReferrals).where(eq(staffReferrals.referrerStaffId, referrerStaffId));
+}
+
+export async function getAllStaffReferrals() {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(staffReferrals).orderBy(desc(staffReferrals.createdAt));
+}
+
+// Admin account queries
+export async function getAdminByAdminId(adminId: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(adminAccounts).where(eq(adminAccounts.adminId, adminId)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+// Notification queries
+export async function getNotificationsByAdminId(adminId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(notifications).where(eq(notifications.adminId, adminId)).orderBy(desc(notifications.createdAt));
+}
+
+export async function createNotification(notification: typeof notifications.$inferInsert) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.insert(notifications).values(notification);
+  return result;
+}
