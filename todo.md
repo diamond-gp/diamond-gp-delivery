@@ -225,3 +225,11 @@
 - [x] 配達件数が正しく表示されることを確認（「前日」ボタンで250件表示）
 - [x] 日報の編集機能が正しく動作することを確認
 - [x] チーム稼働状況が正しく表示されることを確認
+
+
+## 第33次改善要件（出勤ボタンの即時反映）
+
+- [x] checkInMutation.onSuccessでattendance.getAll.invalidateを呼び出すように修正
+- [x] ブラウザで動作テスト
+- [ ] 問題発見：getAttendanceByStaffAndDate関数の日付比較が正しく動作していない
+- [ ] attendanceRecordsテーブルにデータが保存されていない

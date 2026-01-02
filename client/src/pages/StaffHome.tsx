@@ -44,6 +44,7 @@ export default function StaffHome() {
   const checkInMutation = trpc.attendance.checkIn.useMutation({
     onSuccess: () => {
       utils.attendance.getByStaffId.invalidate();
+      utils.attendance.getAll.invalidate();
       utils.staff.getAll.invalidate();
     },
   });
