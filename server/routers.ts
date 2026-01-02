@@ -504,7 +504,7 @@ export const appRouter = router({
 
         return { success: true };
       }),
-     updatePassword: publicProcedure
+    updatePassword: publicProcedure
       .input(z.object({
         adminId: z.string(),
         currentPassword: z.string(),
