@@ -32,11 +32,20 @@ function getJSTDateString(date: Date = new Date()): string {
 export default function StaffHome() {
   const [, setLocation] = useLocation();
   const staffId = localStorage.getItem("staffId");
+  const utils = trpc.useUtils();
   
   // データ取得
-  const staffsQuery = trpc.staff.getAll.useQuery();
-  const dailyReportsQuery = trpc.dailyReport.getAll.useQuery();
-  const vehiclesQuery = trpc.vehicle.getAll.useQuery();
+  const staffsQuery = trpc.staff.getAll.useQuery(undefined, { refetchInterval: 5000 });
+  const dailyReportsQuery = trpc.dailyReport.getAll.useQuery(undefined, { refetchInterval: 5000 });
+  const vehiclesQuery = trpc.vehicle.getAll.useQuery(undefined, { refetchInterval: 5000 });
+  
+  // 出勤記録のmutation
+  const checkInMutation = trpc.attendance.checkIn.useMutation({
+    onSuccess: () => {
+      utils.attendance.getByStaffId.invalidate();
+      utils.staff.getAll.invalidate();
+    },
+  });
   // Note: attendanceRecords are fetched per staff, not all at once
   
   const [checkedIn, setCheckedIn] = useState(false);
@@ -219,12 +228,27 @@ export default function StaffHome() {
     }
   }, []);
 
-  const handleCheckIn = () => {
-    setCheckedIn(true);
-    const todayString = getJSTDateString();
-    localStorage.setItem("checkedInDate", todayString);
-    localStorage.setItem("cancelCountToday", "0");
-    setCancelCount(0);
+  const handleCheckIn = async () => {
+    if (!currentStaff) return;
+    
+    try {
+      await checkInMutation.mutateAsync({
+        staffId: currentStaff.id,
+        attendanceDate: getJSTDate(),
+      });
+      
+      setCheckedIn(true);
+      const todayString = getJSTDateString();
+      localStorage.setItem("checkedInDate", todayString);
+      localStorage.setItem("cancelCountToday", "0");
+      setCancelCount(0);
+    } catch (error: any) {
+      if (error.message.includes("Already checked in")) {
+        alert("本日は既に出勤済みです。");
+      } else {
+        alert("出勤記録に失敗しました。");
+      }
+    }
   };
 
   const handleCancelCheckIn = () => {

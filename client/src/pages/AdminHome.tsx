@@ -23,6 +23,8 @@ export default function AdminHome() {
   const [showAddReferralDialog, setShowAddReferralDialog] = useState(false);
   const [showEditReferralDialog, setShowEditReferralDialog] = useState(false);
   const [editingReferral, setEditingReferral] = useState<{ staffId: number; currentReferrerId: number | null } | null>(null);
+  const [showSettlementImageDialog, setShowSettlementImageDialog] = useState(false);
+  const [selectedSettlementImage, setSelectedSettlementImage] = useState<string | null>(null);
   const [newStaffForm, setNewStaffForm] = useState({
     staffId: '',
     phoneNumber: '',
@@ -62,11 +64,12 @@ export default function AdminHome() {
   });
 
   // tRPC queries
-  const { data: staffs = [], refetch: refetchStaffs } = trpc.staff.getAll.useQuery();
-  const { data: vehicles = [], refetch: refetchVehicles } = trpc.vehicle.getAll.useQuery();
+  const { data: staffs = [], refetch: refetchStaffs } = trpc.staff.getAll.useQuery(undefined, { refetchInterval: 5000 });
+  const { data: vehicles = [], refetch: refetchVehicles } = trpc.vehicle.getAll.useQuery(undefined, { refetchInterval: 5000 });
   const { data: dailyReports = [], refetch: refetchReports } = trpc.dailyReport.getAll.useQuery(undefined, {
     refetchOnMount: true,
     refetchOnWindowFocus: true,
+    refetchInterval: 5000,
   });
   
   // tRPC mutations
@@ -452,7 +455,26 @@ export default function AdminHome() {
                           <p className="text-3xl font-bold text-purple-700">{staff.total}</p>
                         </div>
                       </div>
-                      <Button className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg">
+                      <Button 
+                        className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const latestReport = dailyReports
+                            .filter(r => r.staffId === staff.id)
+                            .sort((a, b) => {
+                              const dateA = a.createdAt instanceof Date ? a.createdAt : new Date(a.createdAt);
+                              const dateB = b.createdAt instanceof Date ? b.createdAt : new Date(b.createdAt);
+                              return dateB.getTime() - dateA.getTime();
+                            })[0];
+                          
+                          if (latestReport?.settlementImageUrl) {
+                            setSelectedSettlementImage(latestReport.settlementImageUrl);
+                            setShowSettlementImageDialog(true);
+                          } else {
+                            alert('集計精算書が登録されていません。');
+                          }
+                        }}
+                      >
                         集計精算書を確認
                       </Button>
                     </CardContent>
@@ -1598,6 +1620,26 @@ export default function AdminHome() {
                 キャンセル
               </Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Settlement Image Dialog */}
+      <Dialog open={showSettlementImageDialog} onOpenChange={setShowSettlementImageDialog}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>集計精算書</DialogTitle>
+          </DialogHeader>
+          <div className="mt-4">
+            {selectedSettlementImage ? (
+              <img 
+                src={selectedSettlementImage} 
+                alt="集計精算書" 
+                className="w-full h-auto rounded-lg shadow-lg"
+              />
+            ) : (
+              <p className="text-center text-gray-500">画像がありません。</p>
+            )}
           </div>
         </DialogContent>
       </Dialog>
