@@ -34,6 +34,9 @@ export default function DeliveryForm() {
       utils.dailyReport.getAll.invalidate();
       utils.dailyReport.getByStaffId.invalidate();
       utils.dailyReport.getByStaffAndDate.invalidate();
+      utils.staff.getAll.invalidate();
+      utils.vehicle.getAll.invalidate();
+      utils.attendance.getByStaffId.invalidate();
     },
   });
   const [submittedData, setSubmittedData] = useState<typeof formData | null>(null);
