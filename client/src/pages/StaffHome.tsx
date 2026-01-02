@@ -242,13 +242,15 @@ export default function StaffHome() {
     if (!currentStaff) return;
     
     try {
+      // attendanceDateをUTC正午として送信し、タイムゾーンの影響を受けないようにする
+      const todayString = getJSTDateString();
+      const attendanceDateWithNoon = `${todayString}T12:00:00.000Z`;
       await checkInMutation.mutateAsync({
         staffId: currentStaff.id,
-        attendanceDate: getJSTDateString(),
-      });
+        attendanceDate: attendanceDateWithNoon,
+       });
       
       setCheckedIn(true);
-      const todayString = getJSTDateString();
       localStorage.setItem("checkedInDate", todayString);
       localStorage.setItem("cancelCountToday", "0");
       setCancelCount(0);
@@ -599,7 +601,9 @@ export default function StaffHome() {
               const todayString = getJSTDateString();
               const todayAttendance = attendanceQuery.data?.find(a => {
                 const attendanceDate = a.attendanceDate instanceof Date ? a.attendanceDate : new Date(a.attendanceDate);
-                const attendanceDateString = getJSTDateString(attendanceDate);
+                // attendanceDateはUTC日付として保存されているが、実際は日本時間の日付を表す
+                // 例：2026-01-02T00:00:00.000Z は実際には 2026-01-02 (日本時間) を意味する
+                const attendanceDateString = attendanceDate.toISOString().split('T')[0];
                 return a.staffId === staff.id && attendanceDateString === todayString;
               });
               

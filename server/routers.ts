@@ -384,7 +384,7 @@ export const appRouter = router({
     getAll: publicProcedure.query(async () => {
       return await getAllAttendanceRecords();
     }),
-    checkIn: publicProcedure
+    checkIn: protectedProcedure
       .input(z.object({ staffId: z.number(), attendanceDate: z.string() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
@@ -392,11 +392,10 @@ export const appRouter = router({
         
         // 文字列をDate型に変換
         const dateObj = new Date(input.attendanceDate);
-        const existing = await getAttendanceByStaffAndDate(input.staffId, dateObj);
-        if (existing) {
+      const existing = await getAttendanceByStaffAndDate(input.staffId, dateObj);
+        if (existing && (Array.isArray(existing) ? existing.length > 0 : true)) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "Already checked in today" });
-        }
-        
+        }        
         const result = await db.insert(attendanceRecords).values({
           staffId: input.staffId,
           attendanceDate: dateObj,

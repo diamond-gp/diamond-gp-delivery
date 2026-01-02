@@ -181,10 +181,10 @@ export async function getAttendanceByStaffAndDate(staffId: number, attendanceDat
   if (!db) return undefined;
   // Date型をYYYY-MM-DD形式の文字列に変換
   const dateString = attendanceDate.toISOString().split('T')[0];
-  // 生SQLクエリを使用して日付比較を行う
+  // 生SQLクエリを使用して日付比較を行う（CONVERT_TZでUTCをJSTに変換してからDATE比較）
   const result: any = await db.execute(sql`
     SELECT * FROM ${attendanceRecords} 
-    WHERE staffId = ${staffId} AND attendanceDate = ${dateString}
+    WHERE staffId = ${staffId} AND DATE(CONVERT_TZ(attendanceDate, '+00:00', '+09:00')) = ${dateString}
     LIMIT 1
   `);
   const rows = Array.isArray(result) ? result : result[0];
