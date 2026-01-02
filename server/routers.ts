@@ -473,6 +473,65 @@ export const appRouter = router({
       }),
   }),
 
+  // Admin procedures
+  admin: router({
+    updateAdminId: protectedProcedure
+      .input(z.object({
+        currentAdminId: z.string(),
+        newAdminId: z.string(),
+        currentPassword: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        // Verify current password
+        const admin = await authenticateAdmin(input.currentAdminId, input.currentPassword);
+        if (!admin) {
+          throw new TRPCError({ code: "UNAUTHORIZED", message: "現在のパスワードが正しくありません" });
+        }
+
+        // Check if new adminId already exists
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+        
+        const existingAdmin = await db.select().from(adminAccounts).where(eq(adminAccounts.adminId, input.newAdminId)).limit(1);
+        if (existingAdmin.length > 0 && existingAdmin[0].id !== admin.id) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "このログインIDは既に使用されています" });
+        }
+
+        // Update adminId
+        await db.update(adminAccounts)
+          .set({ adminId: input.newAdminId })
+          .where(eq(adminAccounts.id, admin.id));
+
+        return { success: true };
+      }),
+    updatePassword: protectedProcedure
+      .input(z.object({
+        adminId: z.string(),
+        currentPassword: z.string(),
+        newPassword: z.string().min(8),
+      }))
+      .mutation(async ({ input }) => {
+        // Verify current password
+        const admin = await authenticateAdmin(input.adminId, input.currentPassword);
+        if (!admin) {
+          throw new TRPCError({ code: "UNAUTHORIZED", message: "現在のパスワードが正しくありません" });
+        }
+
+        // Hash new password
+        const hashedPassword = await hashPassword(input.newPassword);
+
+        // Update password
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+        
+        await db.update(adminAccounts)
+          .set({ passwordHash: hashedPassword })
+          .where(eq(adminAccounts.id, admin.id));
+
+        return { success: true };
+      }),
+  }),
+
   // Notification procedures
   notification: router({
     getByAdminId: protectedProcedure

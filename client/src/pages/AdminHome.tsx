@@ -49,6 +49,17 @@ export default function AdminHome() {
     referrerId: null as number | null,
     referredStaffId: null as number | null,
   });
+  const [adminIdForm, setAdminIdForm] = useState({
+    currentAdminId: 'Admin001',
+    newAdminId: '',
+    currentPassword: '',
+  });
+  const [passwordForm, setPasswordForm] = useState({
+    adminId: 'Admin001',
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
 
   // tRPC queries
   const { data: staffs = [], refetch: refetchStaffs } = trpc.staff.getAll.useQuery();
@@ -77,6 +88,8 @@ export default function AdminHome() {
   const deleteVehicleMutation = trpc.vehicle.delete.useMutation({
     onSuccess: () => refetchVehicles(),
   });
+  const updateAdminIdMutation = trpc.admin.updateAdminId.useMutation();
+  const updatePasswordMutation = trpc.admin.updatePassword.useMutation();
   
   const [repairRecords, setRepairRecords] = useState<Record<number, Array<{ id: number; date: string; category: string; description: string; cost: number }>>>({})
 
@@ -225,7 +238,7 @@ export default function AdminHome() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-4 sticky top-24 z-10 bg-gradient-to-r from-blue-700 to-blue-800 border-b-2 border-blue-400 shadow-xl">
+        <TabsList className="grid w-full grid-cols-5 sticky top-24 z-10 bg-gradient-to-r from-blue-700 to-blue-800 border-b-2 border-blue-400 shadow-xl">
           <TabsTrigger
             value="overview"
             className="text-sm font-semibold text-white data-[state=active]:bg-white data-[state=active]:text-blue-800 data-[state=active]:shadow-lg"
@@ -249,6 +262,12 @@ export default function AdminHome() {
             className="text-sm font-semibold text-white data-[state=active]:bg-white data-[state=active]:text-blue-800 data-[state=active]:shadow-lg"
           >
             スタッフ
+          </TabsTrigger>
+          <TabsTrigger
+            value="settings"
+            className="text-sm font-semibold text-white data-[state=active]:bg-white data-[state=active]:text-blue-800 data-[state=active]:shadow-lg"
+          >
+            設定
           </TabsTrigger>
         </TabsList>
 
@@ -1023,6 +1042,158 @@ export default function AdminHome() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        {/* Settings Tab */}
+        <TabsContent value="settings" className="p-6 space-y-6">
+          <Card className="bg-gradient-to-br from-slate-800 to-slate-900 border-2 border-blue-400 shadow-2xl">
+            <CardHeader>
+              <CardTitle className="text-2xl font-bold text-white flex items-center gap-2">
+                🔒 アカウント設定
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* ログインID変更セクション */}
+              <div className="bg-slate-700/50 p-6 rounded-xl border-2 border-blue-300/30 shadow-lg">
+                <h3 className="text-lg font-bold text-white mb-4">ログインID変更</h3>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold mb-2 text-slate-300">現在のログインID</label>
+                    <input 
+                      type="text" 
+                      className="w-full border-2 border-blue-300 rounded-lg px-4 py-2 text-sm bg-slate-600 text-white" 
+                      value={adminIdForm.currentAdminId} 
+                      disabled 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-2 text-slate-300">新しいログインID</label>
+                    <input 
+                      type="text" 
+                      placeholder="例: Admin002" 
+                      className="w-full border-2 border-blue-300 rounded-lg px-4 py-2 text-sm bg-slate-800 text-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/50" 
+                      value={adminIdForm.newAdminId}
+                      onChange={(e) => setAdminIdForm({...adminIdForm, newAdminId: e.target.value})}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-2 text-slate-300">現在のパスワード（確認用）</label>
+                    <input 
+                      type="password" 
+                      placeholder="現在のパスワードを入力" 
+                      className="w-full border-2 border-blue-300 rounded-lg px-4 py-2 text-sm bg-slate-800 text-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/50" 
+                      value={adminIdForm.currentPassword}
+                      onChange={(e) => setAdminIdForm({...adminIdForm, currentPassword: e.target.value})}
+                    />
+                  </div>
+                  <Button 
+                    className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg"
+                    onClick={async () => {
+                      if (!adminIdForm.newAdminId) {
+                        alert('新しいログインIDを入力してください');
+                        return;
+                      }
+                      if (!adminIdForm.currentPassword) {
+                        alert('現在のパスワードを入力してください');
+                        return;
+                      }
+                      try {
+                        await updateAdminIdMutation.mutateAsync(adminIdForm);
+                        alert('ログインIDを変更しました。次回から新しいIDでログインしてください。');
+                        setAdminIdForm({
+                          currentAdminId: adminIdForm.newAdminId,
+                          newAdminId: '',
+                          currentPassword: '',
+                        });
+                      } catch (error: any) {
+                        alert(error.message || 'ログインIDの変更に失敗しました');
+                      }
+                    }}
+                  >
+                    <Save size={18} className="mr-2" />
+                    ログインIDを変更
+                  </Button>
+                </div>
+              </div>
+
+              {/* パスワード変更セクション */}
+              <div className="bg-slate-700/50 p-6 rounded-xl border-2 border-blue-300/30 shadow-lg">
+                <h3 className="text-lg font-bold text-white mb-4">パスワード変更</h3>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold mb-2 text-slate-300">現在のパスワード</label>
+                    <input 
+                      type="password" 
+                      placeholder="現在のパスワードを入力" 
+                      className="w-full border-2 border-blue-300 rounded-lg px-4 py-2 text-sm bg-slate-800 text-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/50" 
+                      value={passwordForm.currentPassword}
+                      onChange={(e) => setPasswordForm({...passwordForm, currentPassword: e.target.value})}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-2 text-slate-300">新しいパスワード</label>
+                    <input 
+                      type="password" 
+                      placeholder="新しいパスワードを入力" 
+                      className="w-full border-2 border-blue-300 rounded-lg px-4 py-2 text-sm bg-slate-800 text-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/50" 
+                      value={passwordForm.newPassword}
+                      onChange={(e) => setPasswordForm({...passwordForm, newPassword: e.target.value})}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-2 text-slate-300">新しいパスワード（確認用）</label>
+                    <input 
+                      type="password" 
+                      placeholder="新しいパスワードを再入力" 
+                      className="w-full border-2 border-blue-300 rounded-lg px-4 py-2 text-sm bg-slate-800 text-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/50" 
+                      value={passwordForm.confirmPassword}
+                      onChange={(e) => setPasswordForm({...passwordForm, confirmPassword: e.target.value})}
+                    />
+                  </div>
+                  <Button 
+                    className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg"
+                    onClick={async () => {
+                      if (!passwordForm.currentPassword) {
+                        alert('現在のパスワードを入力してください');
+                        return;
+                      }
+                      if (!passwordForm.newPassword) {
+                        alert('新しいパスワードを入力してください');
+                        return;
+                      }
+                      if (passwordForm.newPassword.length < 8) {
+                        alert('パスワードは8文字以上で入力してください');
+                        return;
+                      }
+                      if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+                        alert('新しいパスワードと確認用パスワードが一致しません');
+                        return;
+                      }
+                      try {
+                        await updatePasswordMutation.mutateAsync({
+                          adminId: passwordForm.adminId,
+                          currentPassword: passwordForm.currentPassword,
+                          newPassword: passwordForm.newPassword,
+                        });
+                        alert('パスワードを変更しました');
+                        setPasswordForm({
+                          adminId: passwordForm.adminId,
+                          currentPassword: '',
+                          newPassword: '',
+                          confirmPassword: '',
+                        });
+                      } catch (error: any) {
+                        alert(error.message || 'パスワードの変更に失敗しました');
+                      }
+                    }}
+                  >
+                    <Save size={18} className="mr-2" />
+                    パスワードを変更
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 
