@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -48,6 +48,24 @@ export default function DeliveryForm() {
   // スタッフ情報を取得
   const staffsQuery = trpc.staff.getAll.useQuery();
   const currentStaff = staffsQuery.data?.find(s => s.staffId === staffIdString);
+  
+  // 日本時間で日付文字列を取得する関数（YYYY-MM-DD形式）
+  function getJSTDateString(date: Date = new Date()): string {
+    const utc = date.getTime() + (date.getTimezoneOffset() * 60000);
+    const jstOffset = 9 * 60 * 60000; // JST is UTC+9
+    const jstDate = new Date(utc + jstOffset);
+    return jstDate.toISOString().split('T')[0];
+  }
+  
+  // 今日の日報を取得
+  const todayString = getJSTDateString();
+  const dailyReportsQuery = trpc.dailyReport.getAll.useQuery();
+  const todayReport = dailyReportsQuery.data?.find(r => {
+    const reportDate = r.reportDate instanceof Date ? r.reportDate : new Date(r.reportDate);
+    const reportDateString = getJSTDateString(reportDate);
+    return reportDateString === todayString && r.staffId === currentStaff?.id;
+  });
+  
   const [formData, setFormData] = useState({
     area: "",
     parcel: "",
@@ -63,6 +81,27 @@ export default function DeliveryForm() {
     notes: "",
     receiptImage: null as File | null,
   });
+  
+  // 既存の日報がある場合、フォームに自動入力
+  useEffect(() => {
+    if (todayReport) {
+      setFormData({
+        area: todayReport.assignedArea || "",
+        parcel: todayReport.parcelCount?.toString() || "",
+        post: todayReport.postCount?.toString() || "",
+        large160: todayReport.largeItem160?.toString() || "",
+        large170: todayReport.largeItem170?.toString() || "",
+        large180: todayReport.largeItem180?.toString() || "",
+        large200: todayReport.largeItem200?.toString() || "",
+        cashOnDelivery: todayReport.cashOnDelivery?.toString() || "",
+        troubleCategory: "",
+        troubleDetail: todayReport.troubleReport || "",
+        tomorrow: todayReport.nextDaySchedule || "",
+        notes: todayReport.otherNotes || "",
+        receiptImage: null,
+      });
+    }
+  }, [todayReport]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;

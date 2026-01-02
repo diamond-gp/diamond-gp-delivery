@@ -38,6 +38,7 @@ export default function StaffHome() {
   const staffsQuery = trpc.staff.getAll.useQuery(undefined, { refetchInterval: 5000 });
   const dailyReportsQuery = trpc.dailyReport.getAll.useQuery(undefined, { refetchInterval: 5000 });
   const vehiclesQuery = trpc.vehicle.getAll.useQuery(undefined, { refetchInterval: 5000 });
+  const attendanceQuery = trpc.attendance.getAll.useQuery(undefined, { refetchInterval: 5000 });
   
   // 出勤記録のmutation
   const checkInMutation = trpc.attendance.checkIn.useMutation({
@@ -125,7 +126,8 @@ export default function StaffHome() {
   const previousDayDeliveries = previousDayReport 
     ? (previousDayReport.parcelCount || 0) + (previousDayReport.postCount || 0) + 
       (previousDayReport.largeItem160 || 0) + (previousDayReport.largeItem170 || 0) + 
-      (previousDayReport.largeItem180 || 0) + (previousDayReport.largeItem200 || 0)
+      (previousDayReport.largeItem180 || 0) + (previousDayReport.largeItem200 || 0) + 
+      (previousDayReport.cashOnDelivery || 0)
     : 0;
 
   // 前週の実績を計算
@@ -152,7 +154,8 @@ export default function StaffHome() {
     .map(r => ({
       total: (r.parcelCount || 0) + (r.postCount || 0) + 
         (r.largeItem160 || 0) + (r.largeItem170 || 0) + 
-        (r.largeItem180 || 0) + (r.largeItem200 || 0),
+        (r.largeItem180 || 0) + (r.largeItem200 || 0) + 
+        (r.cashOnDelivery || 0),
       date: r.reportDate instanceof Date ? r.reportDate : new Date(r.reportDate),
       report: r
     }))
@@ -176,7 +179,8 @@ export default function StaffHome() {
     const deliveries = dayReport 
       ? (dayReport.parcelCount || 0) + (dayReport.postCount || 0) + 
         (dayReport.largeItem160 || 0) + (dayReport.largeItem170 || 0) + 
-        (dayReport.largeItem180 || 0) + (dayReport.largeItem200 || 0)
+        (dayReport.largeItem180 || 0) + (dayReport.largeItem200 || 0) + 
+        (dayReport.cashOnDelivery || 0)
       : 0;
     
     return {
@@ -201,7 +205,8 @@ export default function StaffHome() {
       .reduce((sum, r) => {
         return sum + (r.parcelCount || 0) + (r.postCount || 0) + 
           (r.largeItem160 || 0) + (r.largeItem170 || 0) + 
-          (r.largeItem180 || 0) + (r.largeItem200 || 0);
+          (r.largeItem180 || 0) + (r.largeItem200 || 0) + 
+          (r.cashOnDelivery || 0);
       }, 0) || 0;
     
     return {
@@ -589,9 +594,13 @@ export default function StaffHome() {
         <div className="space-y-2">
           {staffsQuery.data && staffsQuery.data.length > 0 ? (
             staffsQuery.data.map((staff) => {
-              // 今日の出勤状況を取得（TODO: 実装予定）
+              // 今日の出勤状況を取得
               const todayString = getJSTDateString();
-              const todayAttendance = null; // TODO: Implement attendance check
+              const todayAttendance = attendanceQuery.data?.find(a => {
+                const attendanceDate = a.attendanceDate instanceof Date ? a.attendanceDate : new Date(a.attendanceDate);
+                const attendanceDateString = getJSTDateString(attendanceDate);
+                return a.staffId === staff.id && attendanceDateString === todayString;
+              });
               
               const status = todayAttendance ? "稼働中" : "未出勤";
               const color = todayAttendance ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-600";
