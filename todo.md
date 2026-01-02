@@ -243,3 +243,24 @@
 - [x] 出勤ボタンを押したら、自分自身のチーム稼働状況に即座に反映（invalidateで即時更新）
 - [x] 他のスタッフのスタッフページにもリアルタイムで反映（refetchInterval: 5000msで自動更新）
 - [x] ブラウザで動作テスト（wataru tawadaが「稼働中」と表示されることを確認）
+
+## 第35次改善要件（プッシュ通知機能：日報未提出リマインダー）
+
+### 1. 日報未提出チェック機能
+
+- [x] 全スタッフの日報提出状況をチェックする関数を実装（server/routers.ts 585-619行目）
+- [x] 当日の日報が未提出のスタッフをリストアップ
+- [x] tRPC procedureとして実装（notification.checkUnsubmittedReports）
+
+### 2. 自動リマインダー送信機能
+- [x] Manus内蔵の通知API（notifyOwner）を使用して管理者に通知（server/cron.ts 57-60行目）
+- [x] 未提出スタッフの一覧を通知内容に含める（server/cron.ts 52-54行目）
+- [x] 通知のタイトルと内容を適切に設定
+
+### 3. スケジュール実行機能
+- [x] node-cronをインストール（node-cron 4.2.1）
+- [x] 毎日18:00（日本時間）に自動実行されるcronジョブを設定（server/cron.ts 12行目）
+- [x] サーバー起動時にcronジョブを登録（server/_core/index.ts 65行目）
+
+### 4. テストと動作確認
+- [x] cronジョブが正しく初期化されたことを確認（サーバーログに「Cron] Daily report reminder scheduled for 18:00 JST (09:00 UTC)」と表示）

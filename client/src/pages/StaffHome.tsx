@@ -243,15 +243,15 @@ export default function StaffHome() {
     
     try {
       // attendanceDateをUTC正午として送信し、タイムゾーンの影響を受けないようにする
-      const todayString = getJSTDateString();
-      const attendanceDateWithNoon = `${todayString}T12:00:00.000Z`;
+      const todayStr = getJSTDateString();
+      const attendanceDateWithNoon = `${todayStr}T12:00:00.000Z`;
       await checkInMutation.mutateAsync({
         staffId: currentStaff.id,
         attendanceDate: attendanceDateWithNoon,
        });
       
       setCheckedIn(true);
-      localStorage.setItem("checkedInDate", todayString);
+      localStorage.setItem("checkedInDate", todayStr);
       localStorage.setItem("cancelCountToday", "0");
       setCancelCount(0);
     } catch (error: any) {

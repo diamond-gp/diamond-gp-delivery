@@ -571,6 +571,132 @@ export const appRouter = router({
       .query(async ({ input }) => {
         return await getNotificationsByAdminId(input.adminId);
       }),
+    checkUnsubmittedReports: publicProcedure
+      .query(async () => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+        
+        // 今日の日付を取得（日本時間）
+        const now = new Date();
+        const jstOffset = 9 * 60 * 60 * 1000; // 9時間をミリ秒に変換
+        const jstDate = new Date(now.getTime() + jstOffset);
+        const todayString = jstDate.toISOString().split('T')[0];
+        
+        // 全スタッフを取得
+        const allStaffs = await getAllStaffs();
+        
+        // 今日の日報を取得
+        const todayReports = await getAllDailyReports();
+        
+        // 今日の日報を提出したスタッフIDのセット
+        const submittedStaffIds = new Set(
+          todayReports
+            .filter(report => {
+              const reportDate = report.reportDate instanceof Date 
+                ? report.reportDate 
+                : new Date(report.reportDate);
+              const reportDateString = reportDate.toISOString().split('T')[0];
+              return reportDateString === todayString;
+            })
+            .map(report => report.staffId)
+        );
+        
+        // 未提出のスタッフをフィルタリング
+        const unsubmittedStaffs = allStaffs.filter(
+          staff => !submittedStaffIds.has(staff.id)
+        );
+        
+        return {
+          date: todayString,
+          totalStaffs: allStaffs.length,
+          submittedCount: submittedStaffIds.size,
+          unsubmittedCount: unsubmittedStaffs.length,
+          unsubmittedStaffs: unsubmittedStaffs.map(staff => ({
+            id: staff.id,
+            staffId: staff.staffId,
+          })),
+        };
+      }),
+    sendUnsubmittedReminder: publicProcedure
+      .mutation(async () => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+        
+        // 今日の日付を取得（日本時間）
+        const now = new Date();
+        const jstOffset = 9 * 60 * 60 * 1000;
+        const jstDate = new Date(now.getTime() + jstOffset);
+        const todayString = jstDate.toISOString().split('T')[0];
+        
+        // 全スタッフを取得
+        const allStaffs = await getAllStaffs();
+        
+        // 今日の日報を取得
+        const todayReports = await getAllDailyReports();
+        
+        // 今日の日報を提出したスタッフIDのセット
+        const submittedStaffIds = new Set(
+          todayReports
+            .filter(report => {
+              const reportDate = report.reportDate instanceof Date 
+                ? report.reportDate 
+                : new Date(report.reportDate);
+              const reportDateString = reportDate.toISOString().split('T')[0];
+              return reportDateString === todayString;
+            })
+            .map(report => report.staffId)
+        );
+        
+        // 未提出のスタッフをフィルタリング
+        const unsubmittedStaffs = allStaffs.filter(
+          staff => !submittedStaffIds.has(staff.id)
+        );
+        
+        const result = {
+          date: todayString,
+          totalStaffs: allStaffs.length,
+          submittedCount: submittedStaffIds.size,
+          unsubmittedCount: unsubmittedStaffs.length,
+          unsubmittedStaffs: unsubmittedStaffs.map(staff => ({
+            id: staff.id,
+            staffId: staff.staffId,
+          })),
+        };
+        
+        if (result.unsubmittedCount === 0) {
+          return {
+            success: true,
+            message: "全スタッフが日報を提出済みです。",
+            unsubmittedCount: 0,
+          };
+        }
+        
+        // 未提出スタッフの一覧を作成
+        const staffList = result.unsubmittedStaffs
+          .map(staff => `- ${staff.staffId}`)
+          .join('\n');
+        
+        // 管理者に通知を送信
+        const { notifyOwner } = await import("./_core/notification");
+        const notificationSent = await notifyOwner({
+          title: `日報未提出通知 (${result.date})`,
+          content: `${result.unsubmittedCount}名のスタッフが日報を未提出です。\n\n未提出スタッフ：\n${staffList}`,
+        });
+        
+        if (!notificationSent) {
+          throw new TRPCError({ 
+            code: "INTERNAL_SERVER_ERROR", 
+            message: "通知の送信に失敗しました。" 
+          });
+        }
+        
+        return {
+          success: true,
+          message: `${result.unsubmittedCount}名の未提出スタッフに通知を送信しました。`,
+          unsubmittedCount: result.unsubmittedCount,
+          unsubmittedStaffs: result.unsubmittedStaffs,
+        };
+      }),
   }),
 });
 
