@@ -99,15 +99,16 @@ export default function AdminHome() {
 
   // Transform database data to display format
   const staffDeliveryData = staffs.map(staff => {
-    // Get the latest report for this staff (sorted by createdAt DESC)
-    const staffReports = dailyReports
-      .filter(r => r.staffId === staff.id)
-      .sort((a, b) => {
-        const dateA = a.createdAt instanceof Date ? a.createdAt : new Date(a.createdAt);
-        const dateB = b.createdAt instanceof Date ? b.createdAt : new Date(b.createdAt);
-        return dateB.getTime() - dateA.getTime();
-      });
-    const latestReport = staffReports[0];
+    // Get today's report for this staff
+    const todayDate = new Date();
+    const todayString = todayDate.toISOString().split('T')[0]; // YYYY-MM-DD format
+    
+    const todayReport = dailyReports.find(r => {
+      if (r.staffId !== staff.id) return false;
+      const reportDate = r.reportDate instanceof Date ? r.reportDate.toISOString().split('T')[0] : r.reportDate;
+      return reportDate === todayString;
+    });
+    const latestReport = todayReport;
     
     const largeCount = (latestReport?.largeItem160 || 0) + (latestReport?.largeItem170 || 0) + (latestReport?.largeItem180 || 0) + (latestReport?.largeItem200 || 0);
     const cashOnDeliveryCount = latestReport?.cashOnDelivery || 0;
@@ -322,7 +323,7 @@ export default function AdminHome() {
                   <FileText size={32} className="text-green-100" />
                   <div>
                     <p className="text-sm text-green-100">本日の配達</p>
-                    <p className="text-3xl font-bold">176件</p>
+                    <p className="text-3xl font-bold">{staffDeliveryData.reduce((sum, staff) => sum + staff.total, 0)}件</p>
                   </div>
                 </div>
               </CardContent>

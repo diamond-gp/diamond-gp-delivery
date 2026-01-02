@@ -78,11 +78,13 @@ export default function StaffHome() {
   // 選択された日付の日報データを取得
   const selectedDate = new Date();
   selectedDate.setDate(selectedDate.getDate() + selectedDateOffset);
-  const selectedDateString = getJSTDateString(selectedDate);
+  // reportDateと同じ形式（UTC時刻のYYYY-MM-DD）で比較する
+  const selectedDateString = selectedDate.toISOString().split('T')[0];
   
   const selectedDayReport = dailyReportsQuery.data?.find(r => {
     const reportDate = r.reportDate instanceof Date ? r.reportDate : new Date(r.reportDate);
-    const reportDateString = getJSTDateString(reportDate);
+    // reportDateは既にUTC正午（日本時間の日付）として保存されているため、時刻部分を無視して日付部分のみを比較
+    const reportDateString = reportDate.toISOString().split('T')[0];
     return reportDateString === selectedDateString && r.staffId === currentStaff?.id;
   });
 
@@ -99,10 +101,13 @@ export default function StaffHome() {
     ?.filter(r => {
       if (r.staffId !== currentStaff?.id) return false;
       const reportDate = r.reportDate instanceof Date ? r.reportDate : new Date(r.reportDate);
+      const reportDateString = reportDate.toISOString().split('T')[0];
       const today = getJSTDate();
       const weekStart = new Date(today);
       weekStart.setDate(today.getDate() - today.getDay()); // 週の始まり（日曜日）
-      return reportDate >= weekStart && reportDate <= today;
+      const weekStartString = getJSTDateString(weekStart);
+      const todayString = getJSTDateString(today);
+      return reportDateString >= weekStartString && reportDateString <= todayString;
     })
     .reduce((sum, r) => {
       return sum + (r.parcelCount || 0) + (r.postCount || 0) + 
@@ -116,9 +121,14 @@ export default function StaffHome() {
     ?.filter(r => {
       if (r.staffId !== currentStaff?.id) return false;
       const reportDate = r.reportDate instanceof Date ? r.reportDate : new Date(r.reportDate);
+      const reportDateString = reportDate.toISOString().split('T')[0];
       const today = getJSTDate();
-      return reportDate.getMonth() === today.getMonth() && 
-             reportDate.getFullYear() === today.getFullYear();
+      const currentMonth = today.getMonth();
+      const currentYear = today.getFullYear();
+      // reportDateStringをDateオブジェクトに変換して比較
+      const reportDateObj = new Date(reportDateString);
+      return reportDateObj.getMonth() === currentMonth && 
+             reportDateObj.getFullYear() === currentYear;
     })
     .reduce((sum, r) => {
       return sum + (r.parcelCount || 0) + (r.postCount || 0) + 
