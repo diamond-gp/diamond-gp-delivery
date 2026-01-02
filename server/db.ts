@@ -199,6 +199,12 @@ export async function getAttendanceByStaffId(staffId: number, limit?: number) {
   return await query;
 }
 
+export async function getAllAttendanceRecords() {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(attendanceRecords).orderBy(desc(attendanceRecords.attendanceDate));
+}
+
 // Repair reservation queries
 export async function getRepairReservationsByVehicleId(vehicleId: number) {
   const db = await getDb();

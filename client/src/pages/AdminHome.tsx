@@ -71,6 +71,7 @@ export default function AdminHome() {
     refetchOnWindowFocus: true,
     refetchInterval: 5000,
   });
+  const { data: attendanceRecords = [] } = trpc.attendance.getAll.useQuery(undefined, { refetchInterval: 5000 });
   
   // tRPC mutations
   const addStaffMutation = trpc.staff.add.useMutation({
@@ -109,6 +110,23 @@ export default function AdminHome() {
     const latestReport = staffReports[0];
     
     const largeCount = (latestReport?.largeItem160 || 0) + (latestReport?.largeItem170 || 0) + (latestReport?.largeItem180 || 0) + (latestReport?.largeItem200 || 0);
+    const cashOnDeliveryCount = latestReport?.cashOnDelivery || 0;
+    
+    // Get today's attendance record
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayAttendance = attendanceRecords.find(a => {
+      if (!a.attendanceDate) return false;
+      const attendanceDate = a.attendanceDate instanceof Date ? a.attendanceDate : new Date(a.attendanceDate);
+      attendanceDate.setHours(0, 0, 0, 0);
+      return a.staffId === staff.id && attendanceDate.getTime() === today.getTime();
+    });
+    
+    let checkInStatus = "未出勤";
+    if (todayAttendance && todayAttendance.checkInTime) {
+      const checkInTime = todayAttendance.checkInTime instanceof Date ? todayAttendance.checkInTime : new Date(todayAttendance.checkInTime);
+      checkInStatus = `${checkInTime.getHours()}:${String(checkInTime.getMinutes()).padStart(2, '0')}`;
+    }
     
     return {
       id: staff.id,
@@ -116,8 +134,8 @@ export default function AdminHome() {
       parcel: latestReport?.parcelCount || 0,
       post: latestReport?.postCount || 0,
       large: largeCount,
-      total: (latestReport?.parcelCount || 0) + (latestReport?.postCount || 0) + largeCount,
-      checkIn: "未出勤", // TODO: Implement check-in tracking
+      total: (latestReport?.parcelCount || 0) + (latestReport?.postCount || 0) + largeCount + cashOnDeliveryCount,
+      checkIn: checkInStatus,
       status: staff.status === "active" ? "稼働中" : "未稼働",
       assignedVehicle: staff.assignedVehicleId ? `車両${staff.assignedVehicleId}` : "未割当",
       joinDate: staff.joinDate || "",

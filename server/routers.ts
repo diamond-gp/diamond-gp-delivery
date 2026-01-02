@@ -18,6 +18,7 @@ import {
   getAllDailyReports,
   getAttendanceByStaffAndDate,
   getAttendanceByStaffId,
+  getAllAttendanceRecords,
   getRepairReservationsByVehicleId,
   getAllRepairReservations,
   getStaffReferralsByReferrer,
@@ -286,11 +287,32 @@ export const appRouter = router({
           input.largeItem160 + input.largeItem170 + input.largeItem180 + 
           input.largeItem200 + input.cashOnDelivery;
         
-        const result = await db.insert(dailyReports).values({
-          ...input,
-          totalDeliveries,
-          status: "submitted",
-        });
+        // Check if a report already exists for this staff and date
+        const existingReport = await getDailyReportByStaffAndDate(input.staffId, input.reportDate);
+        
+        let result;
+        let isUpdate = false;
+        
+        if (existingReport) {
+          // Update existing report
+          const { eq } = await import("drizzle-orm");
+          result = await db.update(dailyReports)
+            .set({
+              ...input,
+              totalDeliveries,
+              status: "submitted",
+              updatedAt: new Date(),
+            })
+            .where(eq(dailyReports.id, existingReport.id));
+          isUpdate = true;
+        } else {
+          // Create new report
+          result = await db.insert(dailyReports).values({
+            ...input,
+            totalDeliveries,
+            status: "submitted",
+          });
+        }
         
         // Notify admin about new daily report
         try {
@@ -298,8 +320,8 @@ export const appRouter = router({
           const staffName = staff?.accountHolder || staff?.staffId || `スタッフID: ${input.staffId}`;
           const { notifyOwner } = await import("./_core/notification");
           await notifyOwner({
-            title: `新しい日報が提出されました`,
-            content: `${staffName}が日報を提出しました。\n配達数: ${totalDeliveries}件\n報告日: ${input.reportDate.toISOString().split('T')[0]}`,
+            title: isUpdate ? `日報が更新されました` : `新しい日報が提出されました`,
+            content: `${staffName}が日報を${isUpdate ? '更新' : '提出'}しました。\n配達数: ${totalDeliveries}件\n報告日: ${input.reportDate.toISOString().split('T')[0]}`,
           });
         } catch (error) {
           console.error("Failed to notify admin:", error);
@@ -359,6 +381,9 @@ export const appRouter = router({
       .query(async ({ input }) => {
         return await getAttendanceByStaffId(input.staffId, input.limit);
       }),
+    getAll: publicProcedure.query(async () => {
+      return await getAllAttendanceRecords();
+    }),
     checkIn: publicProcedure
       .input(z.object({ staffId: z.number(), attendanceDate: z.string() }))
       .mutation(async ({ input }) => {
