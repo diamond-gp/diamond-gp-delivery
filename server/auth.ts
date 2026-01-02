@@ -5,15 +5,15 @@ import { getAdminByAdminId, getStaffByUserId, getStaffByStaffIdAndPhone } from "
 /**
  * パスワードをハッシュ化する
  */
-export function hashPassword(password: string): string {
-  return crypto.createHash("sha256").update(password).digest("hex");
+export async function hashPassword(password: string): Promise<string> {
+  return await bcrypt.hash(password, 10);
 }
 
 /**
  * パスワードを検証する
  */
-export function verifyPassword(password: string, hash: string): boolean {
-  return hashPassword(password) === hash;
+export async function verifyPassword(password: string, hash: string): Promise<boolean> {
+  return await bcrypt.compare(password, hash);
 }
 
 /**

@@ -50,12 +50,12 @@ export default function AdminHome() {
     referredStaffId: null as number | null,
   });
   const [adminIdForm, setAdminIdForm] = useState({
-    currentAdminId: 'Admin001',
+    currentAdminId: 'admin123',
     newAdminId: '',
     currentPassword: '',
   });
   const [passwordForm, setPasswordForm] = useState({
-    adminId: 'Admin001',
+    adminId: 'admin123',
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',

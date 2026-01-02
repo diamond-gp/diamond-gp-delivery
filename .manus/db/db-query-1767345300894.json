@@ -1,0 +1,15 @@
+{
+  "query": "SELECT id, adminId, passwordHash FROM adminAccounts;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute SELECT id, adminId, passwordHash FROM adminAccounts;",
+  "rows": [
+    {
+      "id": "1",
+      "adminId": "admin123",
+      "passwordHash": "8122cba12b897aa5546baf90b6c82c9f646f976b3555033cbc5e0b72d4f7a5bc"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tadminId\tpasswordHash\n1\tadmin123\t8122cba12b897aa5546baf90b6c82c9f646f976b3555033cbc5e0b72d4f7a5bc\n",
+  "stderr": "",
+  "execution_time_ms": 1549
+}

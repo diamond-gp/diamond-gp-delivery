@@ -1,0 +1,17 @@
+{
+  "query": "SELECT id, adminId, name, email, createdAt FROM adminAccounts;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute SELECT id, adminId, name, email, createdAt FROM adminAccounts;",
+  "rows": [
+    {
+      "id": "1",
+      "adminId": "admin123",
+      "name": "山田太郎",
+      "email": "admin@diamond-gp.com",
+      "createdAt": "2026-01-01 05:23:13"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tadminId\tname\temail\tcreatedAt\n1\tadmin123\t山田太郎\tadmin@diamond-gp.com\t2026-01-01 05:23:13\n",
+  "stderr": "",
+  "execution_time_ms": 1553
+}

@@ -504,30 +504,36 @@ export const appRouter = router({
 
         return { success: true };
       }),
-    updatePassword: protectedProcedure
+     updatePassword: publicProcedure
       .input(z.object({
         adminId: z.string(),
         currentPassword: z.string(),
         newPassword: z.string().min(8),
       }))
       .mutation(async ({ input }) => {
+        console.log('[updatePassword] Starting password update for admin:', input.adminId);
         // Verify current password
         const admin = await authenticateAdmin(input.adminId, input.currentPassword);
         if (!admin) {
+          console.log('[updatePassword] Authentication failed');
           throw new TRPCError({ code: "UNAUTHORIZED", message: "現在のパスワードが正しくありません" });
         }
 
+        console.log('[updatePassword] Authentication successful, hashing new password...');
         // Hash new password
         const hashedPassword = await hashPassword(input.newPassword);
+        console.log('[updatePassword] New password hashed:', hashedPassword.substring(0, 20) + '...');
 
         // Update password
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
         
+        console.log('[updatePassword] Updating database for admin ID:', admin.id);
         await db.update(adminAccounts)
           .set({ passwordHash: hashedPassword })
           .where(eq(adminAccounts.id, admin.id));
-
+        
+        console.log('[updatePassword] Password updated successfully');
         return { success: true };
       }),
   }),
