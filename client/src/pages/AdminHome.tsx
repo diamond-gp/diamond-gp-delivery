@@ -53,7 +53,10 @@ export default function AdminHome() {
   // tRPC queries
   const { data: staffs = [], refetch: refetchStaffs } = trpc.staff.getAll.useQuery();
   const { data: vehicles = [], refetch: refetchVehicles } = trpc.vehicle.getAll.useQuery();
-  const { data: dailyReports = [], refetch: refetchReports } = trpc.dailyReport.getAll.useQuery();
+  const { data: dailyReports = [], refetch: refetchReports } = trpc.dailyReport.getAll.useQuery(undefined, {
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+  });
   
   // tRPC mutations
   const addStaffMutation = trpc.staff.add.useMutation({
@@ -955,14 +958,51 @@ export default function AdminHome() {
                                 const isRefereeActive = referee.status === "active";
                                 return (
                                   <div key={referee.id} className={`bg-white/50 p-2 rounded transition-opacity ${isRefereeActive ? 'opacity-100' : 'opacity-50'}`}>
-                                    <p className="text-gray-700 font-semibold">
-                                      └ {referee.accountHolder || referee.staffId} (被紹介者)
-                                    </p>
-                                    {refereeDays !== null && (
-                                      <p className="text-xs text-gray-600 ml-4 mt-1">
-                                        在籍期間: {refereeDays}日 ({Math.floor(refereeDays / 30)}ヶ月)
-                                      </p>
-                                    )}
+                                    <div className="flex justify-between items-center">
+                                      <div>
+                                        <p className="text-gray-700 font-semibold">
+                                          └ {referee.accountHolder || referee.staffId} (被紹介者)
+                                        </p>
+                                        {refereeDays !== null && (
+                                          <p className="text-xs text-gray-600 ml-4 mt-1">
+                                            在籍期間: {refereeDays}日 ({Math.floor(refereeDays / 30)}ヶ月)
+                                          </p>
+                                        )}
+                                      </div>
+                                      <div className="flex gap-2">
+                                        <Button
+                                          size="sm"
+                                          variant="outline"
+                                          className="h-7 px-2 text-xs"
+                                          onClick={() => {
+                                            setEditingReferral({ staffId: referee.id, currentReferrerId: referee.referrerId || null });
+                                            setShowEditReferralDialog(true);
+                                          }}
+                                        >
+                                          <Edit2 size={14} />
+                                        </Button>
+                                        <Button
+                                          size="sm"
+                                          variant="outline"
+                                          className="h-7 px-2 text-xs text-red-600 hover:bg-red-50"
+                                          onClick={async () => {
+                                            if (confirm(`${referee.accountHolder || referee.staffId}の紹介関係を削除しますか？`)) {
+                                              try {
+                                                await updateStaffMutation.mutateAsync({
+                                                  id: referee.id,
+                                                  referrerId: null,
+                                                });
+                                                alert('紹介関係を削除しました');
+                                              } catch (error) {
+                                                alert('削除に失敗しました');
+                                              }
+                                            }
+                                          }}
+                                        >
+                                          <X size={14} />
+                                        </Button>
+                                      </div>
+                                    </div>
                                   </div>
                                 );
                               })}
