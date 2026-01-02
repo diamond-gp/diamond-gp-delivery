@@ -2,9 +2,10 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLocation } from "wouter";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from "recharts";
-import { AlertTriangle, CheckCircle, Clock, TrendingUp, X } from "lucide-react";
+import { AlertTriangle, CheckCircle, Clock, TrendingUp, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
 const motivationalMessages = [
@@ -15,65 +16,240 @@ const motivationalMessages = [
   "無事故でお願いします！",
 ];
 
-const deliveryData = [
-  { date: "1/1", deliveries: 45 },
-  { date: "1/2", deliveries: 52 },
-  { date: "1/3", deliveries: 48 },
-  { date: "1/4", deliveries: 61 },
-  { date: "1/5", deliveries: 55 },
-  { date: "1/6", deliveries: 58 },
-  { date: "1/7", deliveries: 65 },
-];
+// 日本時間で日付を取得する関数
+function getJSTDate(date: Date = new Date()): Date {
+  const utc = date.getTime() + (date.getTimezoneOffset() * 60000);
+  const jstOffset = 9 * 60 * 60000; // JST is UTC+9
+  return new Date(utc + jstOffset);
+}
 
-const weeklyData = [
-  { week: "1週目", deliveries: 320 },
-  { week: "2週目", deliveries: 380 },
-  { week: "3週目", deliveries: 420 },
-  { week: "4週目", deliveries: 450 },
-];
+// 日本時間で日付文字列を取得する関数（YYYY-MM-DD形式）
+function getJSTDateString(date: Date = new Date()): string {
+  const jstDate = getJSTDate(date);
+  return jstDate.toISOString().split('T')[0];
+}
 
 export default function StaffHome() {
   const [, setLocation] = useLocation();
+  const staffId = localStorage.getItem("staffId");
+  
+  // データ取得
   const staffsQuery = trpc.staff.getAll.useQuery();
+  const dailyReportsQuery = trpc.dailyReport.getAll.useQuery();
+  const vehiclesQuery = trpc.vehicle.getAll.useQuery();
+  // Note: attendanceRecords are fetched per staff, not all at once
+  
   const [checkedIn, setCheckedIn] = useState(false);
   const [message, setMessage] = useState("");
-  const [todayDeliveries] = useState(45);
-  const [weekDeliveries] = useState(320);
-  const [monthDeliveries] = useState(1570);
-  const [previousDayDeliveries] = useState(42);
-  const [previousWeekDeliveries] = useState(280);
-  const [maxDeliveries] = useState(65);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [showMaxRecordDetail, setShowMaxRecordDetail] = useState(false);
   const [cancelCount, setCancelCount] = useState(0);
+  const [selectedDateOffset, setSelectedDateOffset] = useState(0); // 0=今日, -1=昨日, -2=一昨日...
+
+  // 現在のスタッフ情報を取得
+  const currentStaff = staffsQuery.data?.find(s => s.staffId === staffId);
+  
+  // 現在のスタッフの車両情報を取得
+  const currentVehicle = vehiclesQuery.data?.find(v => v.assignedStaffId === currentStaff?.id);
+
+  // 選択された日付の日報データを取得
+  const selectedDate = new Date();
+  selectedDate.setDate(selectedDate.getDate() + selectedDateOffset);
+  const selectedDateString = getJSTDateString(selectedDate);
+  
+  const selectedDayReport = dailyReportsQuery.data?.find(r => {
+    const reportDate = r.reportDate instanceof Date ? r.reportDate : new Date(r.reportDate);
+    const reportDateString = getJSTDateString(reportDate);
+    return reportDateString === selectedDateString && r.staffId === currentStaff?.id;
+  });
+
+  // 本日の実績を計算
+  const todayDeliveries = selectedDayReport 
+    ? (selectedDayReport.parcelCount || 0) + (selectedDayReport.postCount || 0) + 
+      (selectedDayReport.largeItem160 || 0) + (selectedDayReport.largeItem170 || 0) + 
+      (selectedDayReport.largeItem180 || 0) + (selectedDayReport.largeItem200 || 0)
+    : 0;
+
+  // 今週の実績を計算
+  const weekDeliveries = dailyReportsQuery.data
+    ?.filter(r => {
+      if (r.staffId !== currentStaff?.id) return false;
+      const reportDate = r.reportDate instanceof Date ? r.reportDate : new Date(r.reportDate);
+      const today = getJSTDate();
+      const weekStart = new Date(today);
+      weekStart.setDate(today.getDate() - today.getDay()); // 週の始まり（日曜日）
+      return reportDate >= weekStart && reportDate <= today;
+    })
+    .reduce((sum, r) => {
+      return sum + (r.parcelCount || 0) + (r.postCount || 0) + 
+        (r.largeItem160 || 0) + (r.largeItem170 || 0) + 
+        (r.largeItem180 || 0) + (r.largeItem200 || 0);
+    }, 0) || 0;
+
+  // 今月の実績を計算
+  const monthDeliveries = dailyReportsQuery.data
+    ?.filter(r => {
+      if (r.staffId !== currentStaff?.id) return false;
+      const reportDate = r.reportDate instanceof Date ? r.reportDate : new Date(r.reportDate);
+      const today = getJSTDate();
+      return reportDate.getMonth() === today.getMonth() && 
+             reportDate.getFullYear() === today.getFullYear();
+    })
+    .reduce((sum, r) => {
+      return sum + (r.parcelCount || 0) + (r.postCount || 0) + 
+        (r.largeItem160 || 0) + (r.largeItem170 || 0) + 
+        (r.largeItem180 || 0) + (r.largeItem200 || 0);
+    }, 0) || 0;
+
+  // 前日の実績を計算
+  const previousDay = new Date(getJSTDate());
+  previousDay.setDate(previousDay.getDate() - 1);
+  const previousDayString = getJSTDateString(previousDay);
+  const previousDayReport = dailyReportsQuery.data?.find(r => {
+    const reportDate = r.reportDate instanceof Date ? r.reportDate : new Date(r.reportDate);
+    const reportDateString = getJSTDateString(reportDate);
+    return reportDateString === previousDayString && r.staffId === currentStaff?.id;
+  });
+  const previousDayDeliveries = previousDayReport 
+    ? (previousDayReport.parcelCount || 0) + (previousDayReport.postCount || 0) + 
+      (previousDayReport.largeItem160 || 0) + (previousDayReport.largeItem170 || 0) + 
+      (previousDayReport.largeItem180 || 0) + (previousDayReport.largeItem200 || 0)
+    : 0;
+
+  // 前週の実績を計算
+  const previousWeekStart = new Date(getJSTDate());
+  previousWeekStart.setDate(previousWeekStart.getDate() - previousWeekStart.getDay() - 7);
+  const previousWeekEnd = new Date(previousWeekStart);
+  previousWeekEnd.setDate(previousWeekStart.getDate() + 6);
+  const previousWeekDeliveries = dailyReportsQuery.data
+    ?.filter(r => {
+      if (r.staffId !== currentStaff?.id) return false;
+      const reportDate = r.reportDate instanceof Date ? r.reportDate : new Date(r.reportDate);
+      return reportDate >= previousWeekStart && reportDate <= previousWeekEnd;
+    })
+    .reduce((sum, r) => {
+      return sum + (r.parcelCount || 0) + (r.postCount || 0) + 
+        (r.largeItem160 || 0) + (r.largeItem170 || 0) + 
+        (r.largeItem180 || 0) + (r.largeItem200 || 0);
+    }, 0) || 0;
+
+  // 過去最高記録を計算
+  const maxRecord = dailyReportsQuery.data
+    ?.filter(r => r.staffId === currentStaff?.id)
+    .map(r => ({
+      total: (r.parcelCount || 0) + (r.postCount || 0) + 
+        (r.largeItem160 || 0) + (r.largeItem170 || 0) + 
+        (r.largeItem180 || 0) + (r.largeItem200 || 0),
+      date: r.reportDate instanceof Date ? r.reportDate : new Date(r.reportDate),
+      report: r
+    }))
+    .sort((a, b) => b.total - a.total)[0];
+
+  const maxDeliveries = maxRecord?.total || 0;
+  const maxDeliveryDate = maxRecord?.date;
+
+  // 日別配達数推移データ（過去7日間）
+  const deliveryData = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(getJSTDate());
+    date.setDate(date.getDate() - (6 - i));
+    const dateString = getJSTDateString(date);
+    
+    const dayReport = dailyReportsQuery.data?.find(r => {
+      const reportDate = r.reportDate instanceof Date ? r.reportDate : new Date(r.reportDate);
+      const reportDateString = getJSTDateString(reportDate);
+      return reportDateString === dateString && r.staffId === currentStaff?.id;
+    });
+    
+    const deliveries = dayReport 
+      ? (dayReport.parcelCount || 0) + (dayReport.postCount || 0) + 
+        (dayReport.largeItem160 || 0) + (dayReport.largeItem170 || 0) + 
+        (dayReport.largeItem180 || 0) + (dayReport.largeItem200 || 0)
+      : 0;
+    
+    return {
+      date: `${date.getMonth() + 1}/${date.getDate()}`,
+      deliveries
+    };
+  });
+
+  // 週別配達数推移データ（過去4週間）
+  const weeklyData = Array.from({ length: 4 }, (_, i) => {
+    const weekStart = new Date(getJSTDate());
+    weekStart.setDate(weekStart.getDate() - weekStart.getDay() - (3 - i) * 7);
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekStart.getDate() + 6);
+    
+    const weekDeliveries = dailyReportsQuery.data
+      ?.filter(r => {
+        if (r.staffId !== currentStaff?.id) return false;
+        const reportDate = r.reportDate instanceof Date ? r.reportDate : new Date(r.reportDate);
+        return reportDate >= weekStart && reportDate <= weekEnd;
+      })
+      .reduce((sum, r) => {
+        return sum + (r.parcelCount || 0) + (r.postCount || 0) + 
+          (r.largeItem160 || 0) + (r.largeItem170 || 0) + 
+          (r.largeItem180 || 0) + (r.largeItem200 || 0);
+      }, 0) || 0;
+    
+    return {
+      week: `${i + 1}週目`,
+      deliveries: weekDeliveries
+    };
+  });
 
   useEffect(() => {
     // Set random motivational message
     const randomMessage = motivationalMessages[Math.floor(Math.random() * motivationalMessages.length)];
     setMessage(randomMessage);
 
-    // Check if already checked in today
-    const checkedInToday = localStorage.getItem("checkedInToday");
+    // Check if already checked in today (using JST)
+    const checkedInDate = localStorage.getItem("checkedInDate");
     const cancelCountToday = localStorage.getItem("cancelCountToday");
-    if (checkedInToday === new Date().toDateString()) {
+    const todayString = getJSTDateString();
+    
+    if (checkedInDate === todayString) {
       setCheckedIn(true);
       setCancelCount(parseInt(cancelCountToday || "0"));
+    } else {
+      // 日付が変わったらリセット
+      localStorage.removeItem("checkedInDate");
+      localStorage.removeItem("cancelCountToday");
+      setCheckedIn(false);
+      setCancelCount(0);
     }
   }, []);
 
   const handleCheckIn = () => {
     setCheckedIn(true);
-    localStorage.setItem("checkedInToday", new Date().toDateString());
+    const todayString = getJSTDateString();
+    localStorage.setItem("checkedInDate", todayString);
     localStorage.setItem("cancelCountToday", "0");
     setCancelCount(0);
   };
 
   const handleCancelCheckIn = () => {
-    if (cancelCount < 1) {
+    const todayString = getJSTDateString();
+    const storedCancelDate = localStorage.getItem("cancelDate");
+    const storedCancelCount = parseInt(localStorage.getItem("cancelCountToday") || "0");
+    
+    // 日付が変わっていたらキャンセルカウントをリセット
+    if (storedCancelDate !== todayString) {
+      localStorage.setItem("cancelDate", todayString);
+      localStorage.setItem("cancelCountToday", "0");
+      setCancelCount(0);
+    }
+    
+    if (storedCancelCount < 1) {
       setCheckedIn(false);
-      localStorage.removeItem("checkedInToday");
-      const newCancelCount = cancelCount + 1;
+      localStorage.removeItem("checkedInDate");
+      const newCancelCount = storedCancelCount + 1;
       setCancelCount(newCancelCount);
       localStorage.setItem("cancelCountToday", newCancelCount.toString());
+      localStorage.setItem("cancelDate", todayString);
+      setShowCancelConfirm(false);
+    } else {
+      // 2度目のキャンセル試行
+      alert("本日の出勤キャンセルは既に使用済みです。管理者に連絡をしてください。");
       setShowCancelConfirm(false);
     }
   };
@@ -81,13 +257,29 @@ export default function StaffHome() {
   const handleLogout = () => {
     localStorage.removeItem("userType");
     localStorage.removeItem("staffId");
-    localStorage.removeItem("checkedInToday");
+    localStorage.removeItem("checkedInDate");
     localStorage.removeItem("cancelCountToday");
+    localStorage.removeItem("cancelDate");
     setLocation("/");
   };
 
-  const dayChange = Number(((todayDeliveries - previousDayDeliveries) / previousDayDeliveries * 100).toFixed(1));
-  const weekChange = Number(((weekDeliveries - previousWeekDeliveries) / previousWeekDeliveries * 100).toFixed(1));
+  const dayChange = previousDayDeliveries > 0 
+    ? Number(((todayDeliveries - previousDayDeliveries) / previousDayDeliveries * 100).toFixed(1))
+    : 0;
+  const weekChange = previousWeekDeliveries > 0
+    ? Number(((weekDeliveries - previousWeekDeliveries) / previousWeekDeliveries * 100).toFixed(1))
+    : 0;
+
+  // 日付選択ボタンのハンドラー
+  const handlePreviousDay = () => {
+    if (selectedDateOffset > -7) {
+      setSelectedDateOffset(selectedDateOffset - 1);
+    }
+  };
+
+  const handleToday = () => {
+    setSelectedDateOffset(0);
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 pb-20">
@@ -149,31 +341,30 @@ export default function StaffHome() {
         )}
 
         {/* Cancel Confirmation Dialog */}
-        {showCancelConfirm && (
-          <Card className="border-2 border-red-300 bg-red-50">
-            <CardContent className="pt-4">
-              <p className="text-red-900 font-semibold mb-3">出勤をキャンセルしますか？</p>
-              <p className="text-sm text-red-800 mb-4">
+        <Dialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>出勤をキャンセルしますか？</DialogTitle>
+              <DialogDescription>
                 このアクションは本日1度のみ可能です。
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  onClick={handleCancelCheckIn}
-                  className="flex-1 bg-red-600 hover:bg-red-700 text-white"
-                >
-                  キャンセルする
-                </Button>
-                <Button
-                  onClick={() => setShowCancelConfirm(false)}
-                  variant="outline"
-                  className="flex-1"
-                >
-                  戻る
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                onClick={() => setShowCancelConfirm(false)}
+                variant="outline"
+              >
+                戻る
+              </Button>
+              <Button
+                onClick={handleCancelCheckIn}
+                className="bg-red-600 hover:bg-red-700 text-white"
+              >
+                キャンセルする
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <Button
           onClick={() => setLocation("/staff/delivery/new")}
@@ -185,15 +376,41 @@ export default function StaffHome() {
 
       {/* Performance Dashboard */}
       <div className="p-4">
-        <h2 className="text-lg font-bold mb-4">本日の実績</h2>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-bold">本日の実績</h2>
+          <div className="flex gap-2">
+            <Button
+              onClick={handlePreviousDay}
+              disabled={selectedDateOffset <= -7}
+              variant="outline"
+              size="sm"
+              className="px-2"
+            >
+              <ChevronLeft size={16} />
+              前日
+            </Button>
+            <Button
+              onClick={handleToday}
+              disabled={selectedDateOffset === 0}
+              variant="outline"
+              size="sm"
+            >
+              今日
+            </Button>
+          </div>
+        </div>
         <div className="grid grid-cols-3 gap-3">
           <Card>
             <CardContent className="pt-4 text-center">
               <p className="text-2xl font-bold text-blue-600">{todayDeliveries}</p>
-              <p className="text-xs text-gray-600">本日</p>
-              <p className={`text-xs font-semibold ${dayChange >= 0 ? "text-green-600" : "text-red-600"}`}>
-                {dayChange >= 0 ? "+" : ""}{dayChange.toFixed(1)}%
+              <p className="text-xs text-gray-600">
+                {selectedDateOffset === 0 ? "本日" : `${Math.abs(selectedDateOffset)}日前`}
               </p>
+              {selectedDateOffset === 0 && (
+                <p className={`text-xs font-semibold ${dayChange >= 0 ? "text-green-600" : "text-red-600"}`}>
+                  {dayChange >= 0 ? "+" : ""}{dayChange.toFixed(1)}%
+                </p>
+              )}
             </CardContent>
           </Card>
           <Card>
@@ -216,29 +433,91 @@ export default function StaffHome() {
 
       {/* Highlight: Best Record */}
       <div className="p-4">
-        <Card className="border-2 border-yellow-400 bg-yellow-50">
+        <Card 
+          className="border-2 border-yellow-400 bg-yellow-50 cursor-pointer hover:bg-yellow-100 transition-colors"
+          onClick={() => setShowMaxRecordDetail(true)}
+        >
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600">過去最高記録</p>
                 <p className="text-3xl font-bold text-yellow-600">{maxDeliveries}件</p>
+                {maxDeliveryDate && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    {maxDeliveryDate.toLocaleDateString('ja-JP')}
+                  </p>
+                )}
               </div>
               <TrendingUp className="text-yellow-600" size={40} />
             </div>
           </CardContent>
         </Card>
+
+        {/* Max Record Detail Dialog */}
+        <Dialog open={showMaxRecordDetail} onOpenChange={setShowMaxRecordDetail}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>過去最高記録の詳細</DialogTitle>
+            </DialogHeader>
+            {maxRecord && (
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-gray-600">日付:</span>
+                  <span className="font-semibold">{maxRecord.date.toLocaleDateString('ja-JP')}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">合計配達数:</span>
+                  <span className="font-semibold text-yellow-600 text-xl">{maxRecord.total}件</span>
+                </div>
+                <div className="border-t pt-3 space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">宅配便:</span>
+                    <span>{maxRecord.report.parcelCount || 0}件</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">ポスト投函:</span>
+                    <span>{maxRecord.report.postCount || 0}件</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">160サイズ:</span>
+                    <span>{maxRecord.report.largeItem160 || 0}件</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">170サイズ:</span>
+                    <span>{maxRecord.report.largeItem170 || 0}件</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">180サイズ:</span>
+                    <span>{maxRecord.report.largeItem180 || 0}件</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">200サイズ:</span>
+                    <span>{maxRecord.report.largeItem200 || 0}件</span>
+                  </div>
+                </div>
+              </div>
+            )}
+            <DialogFooter>
+              <Button onClick={() => setShowMaxRecordDetail(false)}>閉じる</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Vehicle Alert */}
-      <div className="p-4">
-        <Alert className="border-red-300 bg-red-50">
-          <AlertTriangle className="h-4 w-4 text-red-600" />
-          <AlertDescription className="text-red-800">
-            <p className="font-semibold">車検期日が近づいています</p>
-            <p className="text-sm">次回車検: 2026年2月15日</p>
-          </AlertDescription>
-        </Alert>
-      </div>
+      {currentVehicle && currentVehicle.inspectionDueDate && (
+        <div className="p-4">
+          <Alert className="border-red-300 bg-red-50">
+            <AlertTriangle className="h-4 w-4 text-red-600" />
+            <AlertDescription className="text-red-800">
+              <p className="font-semibold">車検期日が近づいています</p>
+              <p className="text-sm">
+                次回車検: {new Date(currentVehicle.inspectionDueDate).toLocaleDateString('ja-JP')}
+              </p>
+            </AlertDescription>
+          </Alert>
+        </div>
+      )}
 
       {/* Daily Delivery Chart */}
       <div className="p-4">
@@ -282,9 +561,12 @@ export default function StaffHome() {
         <div className="space-y-2">
           {staffsQuery.data && staffsQuery.data.length > 0 ? (
             staffsQuery.data.map((staff) => {
-              // 今日の出勤状況を取得（実装予定）
-              const status = "稼働中"; // TODO: 実際の出勤データから取得
-              const color = "bg-green-100 text-green-800";
+              // 今日の出勤状況を取得（TODO: 実装予定）
+              const todayString = getJSTDateString();
+              const todayAttendance = null; // TODO: Implement attendance check
+              
+              const status = todayAttendance ? "稼働中" : "未出勤";
+              const color = todayAttendance ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-600";
               
               return (
                 <Card key={staff.id}>
@@ -304,35 +586,54 @@ export default function StaffHome() {
       </div>
 
       {/* Vehicle Info */}
-      <div className="p-4">
-        <h3 className="text-lg font-bold mb-4">担当車両</h3>
-        <Card>
-          <CardContent className="pt-4 space-y-2">
-            <div className="flex justify-between">
-              <span className="text-gray-600">車種:</span>
-              <span className="font-semibold">軽トラック</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">ナンバー:</span>
-              <span className="font-semibold">愛知 ◎ 12345</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">車検期日:</span>
-              <span className="font-semibold text-red-600">2026年2月15日</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">オイル交換:</span>
-              <span className="font-semibold">2026年1月20日</span>
-            </div>
-            <Button
-              onClick={() => setLocation("/staff/repair/new")}
-              className="w-full mt-4 bg-blue-600 hover:bg-blue-700"
-            >
-              修理予約をする
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      {currentVehicle ? (
+        <div className="p-4">
+          <h3 className="text-lg font-bold mb-4">担当車両</h3>
+          <Card>
+            <CardContent className="pt-4 space-y-2">
+              <div className="flex justify-between">
+                <span className="text-gray-600">車種:</span>
+                <span className="font-semibold">{currentVehicle.vehicleType || "未設定"}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">ナンバー:</span>
+                <span className="font-semibold">{currentVehicle.licensePlate || "未設定"}</span>
+              </div>
+              {currentVehicle.inspectionDueDate && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">車検期日:</span>
+                  <span className="font-semibold text-red-600">
+                    {new Date(currentVehicle.inspectionDueDate).toLocaleDateString('ja-JP')}
+                  </span>
+                </div>
+              )}
+              {currentVehicle.oilChangeDueDate && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">オイル交換:</span>
+                  <span className="font-semibold">
+                    {new Date(currentVehicle.oilChangeDueDate).toLocaleDateString('ja-JP')}
+                  </span>
+                </div>
+              )}
+              <Button
+                onClick={() => setLocation("/staff/repair/new")}
+                className="w-full mt-4 bg-blue-600 hover:bg-blue-700"
+              >
+                修理予約をする
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      ) : (
+        <div className="p-4">
+          <h3 className="text-lg font-bold mb-4">担当車両</h3>
+          <Card>
+            <CardContent className="pt-4">
+              <p className="text-gray-500 text-center py-4">担当車両が設定されていません</p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Referral Section */}
       <div className="p-4">
