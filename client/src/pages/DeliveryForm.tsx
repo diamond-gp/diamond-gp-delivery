@@ -27,8 +27,19 @@ const troubleCategories = [
 export default function DeliveryForm() {
   const [, setLocation] = useLocation();
   const [step, setStep] = useState<"form" | "submitted">("form");
-  const createReportMutation = trpc.dailyReport.create.useMutation();
+  const utils = trpc.useUtils();
+  const createReportMutation = trpc.dailyReport.create.useMutation({
+    onSuccess: () => {
+      // 日報提出後、スタッフ画面と管理者画面に即座に反映
+      utils.dailyReport.getAll.invalidate();
+      utils.dailyReport.getByStaffId.invalidate();
+      utils.dailyReport.getByStaffAndDate.invalidate();
+    },
+  });
   const [submittedData, setSubmittedData] = useState<typeof formData | null>(null);
+  
+  // スタッフ名を取得
+  const staffName = localStorage.getItem("staffName") || "スタッフ";
   const [formData, setFormData] = useState({
     area: "",
     parcel: "",
@@ -402,76 +413,76 @@ export default function DeliveryForm() {
             </CardContent>
           </Card>
 
-          {/* 日報内容の表形式表示 */}
-          <Card id="daily-report-summary" className="mb-4">
-            <CardHeader className="bg-gradient-to-r from-blue-600 to-blue-700 text-white">
-              <CardTitle className="text-center">日報内容</CardTitle>
+          {/* 日報内容の表形式表示（スマホサイズ最適化） */}
+          <Card id="daily-report-summary" className="mb-4 max-w-md mx-auto">
+            <CardHeader className="bg-gradient-to-r from-blue-600 to-blue-700 text-white py-3">
+              <CardTitle className="text-center text-base">日報内容</CardTitle>
             </CardHeader>
-            <CardContent className="pt-6">
+            <CardContent className="pt-4 px-3">
               <div className="space-y-4">
                 {/* 基本情報 */}
-                <div className="border-b pb-4">
-                  <h3 className="font-bold text-lg mb-2 text-blue-800">基本情報</h3>
-                  <table className="w-full">
+                <div className="border-b pb-3">
+                  <h3 className="font-bold text-sm mb-2 text-blue-800">基本情報</h3>
+                  <table className="w-full text-sm">
                     <tbody>
                       <tr className="border-b">
-                        <td className="py-2 px-4 font-semibold bg-blue-50">日付</td>
-                        <td className="py-2 px-4">{new Date().toLocaleDateString('ja-JP')}</td>
+                        <td className="py-1.5 px-2 font-semibold bg-blue-50 w-32">日付</td>
+                        <td className="py-1.5 px-2">{new Date().toLocaleDateString('ja-JP')}</td>
                       </tr>
                       <tr className="border-b">
-                        <td className="py-2 px-4 font-semibold bg-blue-50">担当エリア</td>
-                        <td className="py-2 px-4">{submittedData?.area || "未選択"}</td>
+                        <td className="py-1.5 px-2 font-semibold bg-blue-50">担当エリア</td>
+                        <td className="py-1.5 px-2">{submittedData?.area || "未選択"}</td>
                       </tr>
                       <tr>
-                        <td className="py-2 px-4 font-semibold bg-blue-50">明日の稼働予定</td>
-                        <td className="py-2 px-4">{submittedData?.tomorrow || "未選択"}</td>
+                        <td className="py-1.5 px-2 font-semibold bg-blue-50">明日の稼働予定</td>
+                        <td className="py-1.5 px-2">{submittedData?.tomorrow || "未選択"}</td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
 
                 {/* 配達件数 */}
-                <div className="border-b pb-4">
-                  <h3 className="font-bold text-lg mb-2 text-blue-800">配達件数</h3>
-                  <table className="w-full">
+                <div className="border-b pb-3">
+                  <h3 className="font-bold text-sm mb-2 text-blue-800">配達件数</h3>
+                  <table className="w-full text-sm">
                     <thead>
                       <tr className="bg-blue-100">
-                        <th className="py-2 px-4 text-left">種別</th>
-                        <th className="py-2 px-4 text-right">件数</th>
+                        <th className="py-1.5 px-2 text-left">種別</th>
+                        <th className="py-1.5 px-2 text-right">件数</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr className="border-b">
-                        <td className="py-2 px-4">宅配便</td>
-                        <td className="py-2 px-4 text-right">{submittedData?.parcel || 0}件</td>
+                        <td className="py-1.5 px-2">宅配便</td>
+                        <td className="py-1.5 px-2 text-right">{submittedData?.parcel || 0}件</td>
                       </tr>
                       <tr className="border-b">
-                        <td className="py-2 px-4">ポスト投函</td>
-                        <td className="py-2 px-4 text-right">{submittedData?.post || 0}件</td>
+                        <td className="py-1.5 px-2">ポスト投函</td>
+                        <td className="py-1.5 px-2 text-right">{submittedData?.post || 0}件</td>
                       </tr>
                       <tr className="border-b">
-                        <td className="py-2 px-4">160サイズ</td>
-                        <td className="py-2 px-4 text-right">{submittedData?.large160 || 0}件</td>
+                        <td className="py-1.5 px-2">160サイズ</td>
+                        <td className="py-1.5 px-2 text-right">{submittedData?.large160 || 0}件</td>
                       </tr>
                       <tr className="border-b">
-                        <td className="py-2 px-4">170サイズ</td>
-                        <td className="py-2 px-4 text-right">{submittedData?.large170 || 0}件</td>
+                        <td className="py-1.5 px-2">170サイズ</td>
+                        <td className="py-1.5 px-2 text-right">{submittedData?.large170 || 0}件</td>
                       </tr>
                       <tr className="border-b">
-                        <td className="py-2 px-4">180サイズ</td>
-                        <td className="py-2 px-4 text-right">{submittedData?.large180 || 0}件</td>
+                        <td className="py-1.5 px-2">180サイズ</td>
+                        <td className="py-1.5 px-2 text-right">{submittedData?.large180 || 0}件</td>
                       </tr>
                       <tr className="border-b">
-                        <td className="py-2 px-4">200サイズ</td>
-                        <td className="py-2 px-4 text-right">{submittedData?.large200 || 0}件</td>
+                        <td className="py-1.5 px-2">200サイズ</td>
+                        <td className="py-1.5 px-2 text-right">{submittedData?.large200 || 0}件</td>
                       </tr>
                       <tr className="border-b">
-                        <td className="py-2 px-4">代引き</td>
-                        <td className="py-2 px-4 text-right">{submittedData?.cashOnDelivery || 0}件</td>
+                        <td className="py-1.5 px-2">代引き</td>
+                        <td className="py-1.5 px-2 text-right">{submittedData?.cashOnDelivery || 0}件</td>
                       </tr>
                       <tr className="bg-purple-100">
-                        <td className="py-2 px-4 font-bold">合計</td>
-                        <td className="py-2 px-4 text-right font-bold text-purple-700">
+                        <td className="py-1.5 px-2 font-bold">合計</td>
+                        <td className="py-1.5 px-2 text-right font-bold text-purple-700">
                           {(parseInt(submittedData?.parcel || "0") || 0) + 
                            (parseInt(submittedData?.post || "0") || 0) + 
                            (parseInt(submittedData?.large160 || "0") || 0) + 
@@ -487,17 +498,17 @@ export default function DeliveryForm() {
 
                 {/* トラブル・クレーム報告 */}
                 {formData.troubleCategory && formData.troubleDetail && (
-                  <div className="border-b pb-4">
-                    <h3 className="font-bold text-lg mb-2 text-blue-800">トラブル・クレーム報告</h3>
-                    <table className="w-full">
+                  <div className="border-b pb-3">
+                    <h3 className="font-bold text-sm mb-2 text-blue-800">トラブル・クレーム報告</h3>
+                    <table className="w-full text-sm">
                       <tbody>
                         <tr className="border-b">
-                          <td className="py-2 px-4 font-semibold bg-blue-50">種別</td>
-                          <td className="py-2 px-4">{formData.troubleCategory}</td>
+                          <td className="py-1.5 px-2 font-semibold bg-blue-50 w-20">種別</td>
+                          <td className="py-1.5 px-2">{formData.troubleCategory}</td>
                         </tr>
                         <tr>
-                          <td className="py-2 px-4 font-semibold bg-blue-50">詳細</td>
-                          <td className="py-2 px-4">{formData.troubleDetail}</td>
+                          <td className="py-1.5 px-2 font-semibold bg-blue-50">詳細</td>
+                          <td className="py-1.5 px-2">{formData.troubleDetail}</td>
                         </tr>
                       </tbody>
                     </table>
@@ -507,8 +518,8 @@ export default function DeliveryForm() {
                 {/* その他報告・相談事項 */}
                 {formData.notes && (
                   <div>
-                    <h3 className="font-bold text-lg mb-2 text-blue-800">その他報告・相談事項</h3>
-                    <p className="p-4 bg-gray-50 rounded">{formData.notes}</p>
+                    <h3 className="font-bold text-sm mb-2 text-blue-800">その他報告・相談事項</h3>
+                    <p className="p-2 bg-gray-50 rounded text-sm">{formData.notes}</p>
                   </div>
                 )}
               </div>
@@ -521,9 +532,14 @@ export default function DeliveryForm() {
               onClick={async () => {
                 const element = document.getElementById('daily-report-summary');
                 if (element) {
-                  const canvas = await html2canvas(element);
+                  const canvas = await html2canvas(element, {
+                    scale: 2, // 高解像度化
+                    backgroundColor: '#ffffff',
+                  });
                   const link = document.createElement('a');
-                  link.download = `日報_${new Date().toLocaleDateString('ja-JP').replace(/\//g, '-')}.png`;
+                  // ファイル名：（スタッフ名）yy/mm/dd 日報データ
+                  const dateStr = new Date().toLocaleDateString('ja-JP', { year: '2-digit', month: '2-digit', day: '2-digit' }).replace(/\//g, '/');
+                  link.download = `${staffName}${dateStr} 日報データ.png`;
                   link.href = canvas.toDataURL();
                   link.click();
                   toast.success("スクリーンショットを保存しました！");
@@ -536,17 +552,23 @@ export default function DeliveryForm() {
             </Button>
 
             <Button
-                onClick={async () => {
-                const element = document.getElementById('report-content');
+              onClick={async () => {
+                const element = document.getElementById('daily-report-summary');
                 if (element) {
-                  const canvas = await html2canvas(element);
+                  const canvas = await html2canvas(element, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                  });
                   canvas.toBlob(async (blob) => {
                     if (blob && navigator.share) {
                       try {
-                        const file = new File([blob], `日報_${new Date().toLocaleDateString('ja-JP').replace(/\//g, '-')}.png`, { type: 'image/png' });
+                        // ファイル名：（スタッフ名）yy/mm/dd 日報データ
+                        const dateStr = new Date().toLocaleDateString('ja-JP', { year: '2-digit', month: '2-digit', day: '2-digit' }).replace(/\//g, '/');
+                        const fileName = `${staffName}${dateStr} 日報データ.png`;
+                        const file = new File([blob], fileName, { type: 'image/png' });
                         await navigator.share({
-                          title: '日報',
-                          text: `日報 - ${new Date().toLocaleDateString('ja-JP')}`,
+                          title: `${staffName}の日報`,
+                          text: `${staffName} - ${new Date().toLocaleDateString('ja-JP')} の日報データ`,
                           files: [file]
                         });
                         toast.success("共有しました！");
