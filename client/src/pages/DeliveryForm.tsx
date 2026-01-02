@@ -28,6 +28,19 @@ export default function DeliveryForm() {
   const [, setLocation] = useLocation();
   const [step, setStep] = useState<"form" | "submitted">("form");
   const utils = trpc.useUtils();
+  
+  // 管理者のアクセスをチェック
+  useEffect(() => {
+    const staffId = localStorage.getItem("staffId");
+    const adminId = localStorage.getItem("adminId");
+    if (adminId && !staffId) {
+      // 管理者が日報入力ページにアクセスした場合、管理者ページにリダイレクト
+      setLocation("/admin");
+    } else if (!staffId) {
+      // スタッフIDがない場合、ログインページにリダイレクト
+      setLocation("/");
+    }
+  }, [setLocation]);
   const createReportMutation = trpc.dailyReport.create.useMutation({
     onSuccess: () => {
       // 日報提出後、スタッフ画面と管理者画面に即座に反映

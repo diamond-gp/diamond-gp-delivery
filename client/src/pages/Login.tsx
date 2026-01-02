@@ -33,6 +33,8 @@ export default function Login() {
     try {
       const result = await staffLoginMutation.mutateAsync({ staffId, phoneNumber });
       if (result.success) {
+        // 管理者情報をクリア
+        localStorage.removeItem("adminId");
         localStorage.setItem("userType", "staff");
         localStorage.setItem("staffId", staffId); // 入力されたstaffId文字列を保存
         setLocation("/staff");
@@ -54,6 +56,11 @@ export default function Login() {
     try {
       const result = await adminLoginMutation.mutateAsync({ adminId, password });
       if (result.success) {
+        // スタッフ情報をクリア
+        localStorage.removeItem("staffId");
+        localStorage.removeItem("staffName");
+        localStorage.removeItem("checkedInDate");
+        localStorage.removeItem("cancelCountToday");
         localStorage.setItem("userType", "admin");
         localStorage.setItem("adminId", result.adminId.toString());
         setLocation("/admin");

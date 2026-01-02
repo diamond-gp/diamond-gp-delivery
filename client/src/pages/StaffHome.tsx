@@ -34,6 +34,18 @@ export default function StaffHome() {
   const staffId = localStorage.getItem("staffId");
   const utils = trpc.useUtils();
   
+  // 管理者のアクセスをチェック
+  useEffect(() => {
+    const adminId = localStorage.getItem("adminId");
+    if (adminId && !staffId) {
+      // 管理者がスタッフページにアクセスした場合、管理者ページにリダイレクト
+      setLocation("/admin");
+    } else if (!staffId) {
+      // スタッフIDがない場合、ログインページにリダイレクト
+      setLocation("/");
+    }
+  }, [staffId, setLocation]);
+  
   // データ取得
   const staffsQuery = trpc.staff.getAll.useQuery(undefined, { refetchInterval: 5000 });
   const dailyReportsQuery = trpc.dailyReport.getAll.useQuery(undefined, { refetchInterval: 5000 });
