@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useLocation } from "wouter";
-import { ArrowLeft, CheckCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle, Download, Share2, Copy } from "lucide-react";
+import html2canvas from "html2canvas";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 
@@ -27,6 +28,7 @@ export default function DeliveryForm() {
   const [, setLocation] = useLocation();
   const [step, setStep] = useState<"form" | "submitted">("form");
   const createReportMutation = trpc.dailyReport.create.useMutation();
+  const [submittedData, setSubmittedData] = useState<typeof formData | null>(null);
   const [formData, setFormData] = useState({
     area: "",
     parcel: "",
@@ -58,8 +60,15 @@ export default function DeliveryForm() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    
+    // フォーム要素から直接値を取得（Reactの状態ではなくDOM要素から取得）
+    const form = e.currentTarget;
+    const formElements = form.elements as any;
+    
+    const areaValue = formElements.area?.value || "未選択";
+    const tomorrowValue = formElements.tomorrow?.value || "未選択";
     
     try {
       const staffId = localStorage.getItem("staffId");
@@ -68,10 +77,10 @@ export default function DeliveryForm() {
         return;
       }
 
-      await createReportMutation.mutateAsync({
+      const submissionData = {
         staffId: parseInt(staffId),
         reportDate: new Date(),
-        assignedArea: formData.area || "未選択",
+        assignedArea: areaValue,
         parcelCount: parseInt(formData.parcel) || 0,
         postCount: parseInt(formData.post) || 0,
         largeItem160: parseInt(formData.large160) || 0,
@@ -83,11 +92,19 @@ export default function DeliveryForm() {
         troubleReport: formData.troubleCategory && formData.troubleDetail 
           ? `[種別] ${formData.troubleCategory}\n[詳細] ${formData.troubleDetail}` 
           : undefined,
-        nextDaySchedule: formData.tomorrow || undefined,
+        nextDaySchedule: tomorrowValue === "未選択" ? undefined : tomorrowValue,
         otherNotes: formData.notes || undefined,
-      });
+      };
+
+      await createReportMutation.mutateAsync(submissionData);
 
       toast.success("日報が正常に提出されました！");
+      // 送信したデータをsubmittedDataに保存（DOMから取得した実際の値を使用）
+      setSubmittedData({
+        ...formData,
+        area: areaValue,
+        tomorrow: tomorrowValue,
+      });
       setStep("submitted");
     } catch (error) {
       console.error("日報送信エラー:", error);
@@ -375,21 +392,204 @@ export default function DeliveryForm() {
       {/* Submitted */}
       {step === "submitted" && (
         <div className="p-4">
-          <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-300 shadow-lg">
+          <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-300 shadow-lg mb-4">
             <CardContent className="pt-6 text-center">
               <CheckCircle className="h-16 w-16 text-green-600 mx-auto mb-4" />
               <h2 className="text-2xl font-bold text-green-800 mb-2">提出完了</h2>
               <p className="text-green-700 mb-4">
                 日報が正常に提出されました。お疲れ様でした！
               </p>
-              <Button
-                onClick={() => setLocation("/staff")}
-                className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white"
-              >
-                ホームに戻る
-              </Button>
             </CardContent>
           </Card>
+
+          {/* 日報内容の表形式表示 */}
+          <Card id="daily-report-summary" className="mb-4">
+            <CardHeader className="bg-gradient-to-r from-blue-600 to-blue-700 text-white">
+              <CardTitle className="text-center">日報内容</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="space-y-4">
+                {/* 基本情報 */}
+                <div className="border-b pb-4">
+                  <h3 className="font-bold text-lg mb-2 text-blue-800">基本情報</h3>
+                  <table className="w-full">
+                    <tbody>
+                      <tr className="border-b">
+                        <td className="py-2 px-4 font-semibold bg-blue-50">日付</td>
+                        <td className="py-2 px-4">{new Date().toLocaleDateString('ja-JP')}</td>
+                      </tr>
+                      <tr className="border-b">
+                        <td className="py-2 px-4 font-semibold bg-blue-50">担当エリア</td>
+                        <td className="py-2 px-4">{submittedData?.area || "未選択"}</td>
+                      </tr>
+                      <tr>
+                        <td className="py-2 px-4 font-semibold bg-blue-50">明日の稼働予定</td>
+                        <td className="py-2 px-4">{submittedData?.tomorrow || "未選択"}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* 配達件数 */}
+                <div className="border-b pb-4">
+                  <h3 className="font-bold text-lg mb-2 text-blue-800">配達件数</h3>
+                  <table className="w-full">
+                    <thead>
+                      <tr className="bg-blue-100">
+                        <th className="py-2 px-4 text-left">種別</th>
+                        <th className="py-2 px-4 text-right">件数</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr className="border-b">
+                        <td className="py-2 px-4">宅配便</td>
+                        <td className="py-2 px-4 text-right">{submittedData?.parcel || 0}件</td>
+                      </tr>
+                      <tr className="border-b">
+                        <td className="py-2 px-4">ポスト投函</td>
+                        <td className="py-2 px-4 text-right">{submittedData?.post || 0}件</td>
+                      </tr>
+                      <tr className="border-b">
+                        <td className="py-2 px-4">160サイズ</td>
+                        <td className="py-2 px-4 text-right">{submittedData?.large160 || 0}件</td>
+                      </tr>
+                      <tr className="border-b">
+                        <td className="py-2 px-4">170サイズ</td>
+                        <td className="py-2 px-4 text-right">{submittedData?.large170 || 0}件</td>
+                      </tr>
+                      <tr className="border-b">
+                        <td className="py-2 px-4">180サイズ</td>
+                        <td className="py-2 px-4 text-right">{submittedData?.large180 || 0}件</td>
+                      </tr>
+                      <tr className="border-b">
+                        <td className="py-2 px-4">200サイズ</td>
+                        <td className="py-2 px-4 text-right">{submittedData?.large200 || 0}件</td>
+                      </tr>
+                      <tr className="border-b">
+                        <td className="py-2 px-4">代引き</td>
+                        <td className="py-2 px-4 text-right">{submittedData?.cashOnDelivery || 0}件</td>
+                      </tr>
+                      <tr className="bg-purple-100">
+                        <td className="py-2 px-4 font-bold">合計</td>
+                        <td className="py-2 px-4 text-right font-bold text-purple-700">
+                          {(parseInt(submittedData?.parcel || "0") || 0) + 
+                           (parseInt(submittedData?.post || "0") || 0) + 
+                           (parseInt(submittedData?.large160 || "0") || 0) + 
+                           (parseInt(submittedData?.large170 || "0") || 0) + 
+                           (parseInt(submittedData?.large180 || "0") || 0) + 
+                           (parseInt(submittedData?.large200 || "0") || 0) + 
+                           (parseInt(submittedData?.cashOnDelivery || "0") || 0)}件
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* トラブル・クレーム報告 */}
+                {formData.troubleCategory && formData.troubleDetail && (
+                  <div className="border-b pb-4">
+                    <h3 className="font-bold text-lg mb-2 text-blue-800">トラブル・クレーム報告</h3>
+                    <table className="w-full">
+                      <tbody>
+                        <tr className="border-b">
+                          <td className="py-2 px-4 font-semibold bg-blue-50">種別</td>
+                          <td className="py-2 px-4">{formData.troubleCategory}</td>
+                        </tr>
+                        <tr>
+                          <td className="py-2 px-4 font-semibold bg-blue-50">詳細</td>
+                          <td className="py-2 px-4">{formData.troubleDetail}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {/* その他報告・相談事項 */}
+                {formData.notes && (
+                  <div>
+                    <h3 className="font-bold text-lg mb-2 text-blue-800">その他報告・相談事項</h3>
+                    <p className="p-4 bg-gray-50 rounded">{formData.notes}</p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* アクションボタン */}
+          <div className="space-y-2">
+            <Button
+              onClick={async () => {
+                const element = document.getElementById('daily-report-summary');
+                if (element) {
+                  const canvas = await html2canvas(element);
+                  const link = document.createElement('a');
+                  link.download = `日報_${new Date().toLocaleDateString('ja-JP').replace(/\//g, '-')}.png`;
+                  link.href = canvas.toDataURL();
+                  link.click();
+                  toast.success("スクリーンショットを保存しました！");
+                }
+              }}
+              className="w-full bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white"
+            >
+              <Download className="mr-2 h-4 w-4" />
+              スクリーンショットを保存
+            </Button>
+
+            <Button
+                onClick={async () => {
+                const element = document.getElementById('report-content');
+                if (element) {
+                  const canvas = await html2canvas(element);
+                  canvas.toBlob(async (blob) => {
+                    if (blob && navigator.share) {
+                      try {
+                        const file = new File([blob], `日報_${new Date().toLocaleDateString('ja-JP').replace(/\//g, '-')}.png`, { type: 'image/png' });
+                        await navigator.share({
+                          title: '日報',
+                          text: `日報 - ${new Date().toLocaleDateString('ja-JP')}`,
+                          files: [file]
+                        });
+                        toast.success("共有しました！");
+                      } catch (error) {
+                        console.error('共有エラー:', error);
+                        toast.error("共有に失敗しました。");
+                      }
+                    } else {
+                      toast.error("この機能はお使いのブラウザではサポートされていません。");
+                    }
+                  });
+                }
+              }}
+              className="w-full bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white"
+            >
+              <Share2 className="mr-2 h-4 w-4" />
+              共有する（LINE・メール等）
+            </Button>
+
+            <Button
+              onClick={async () => {
+                const reportText = `【日報】\n日付: ${new Date().toLocaleDateString('ja-JP')}\n担当エリア: ${submittedData?.area || "未選択"}\n\n【配達件数】\n宅配便: ${submittedData?.parcel || 0}件\nポスト投函: ${submittedData?.post || 0}件\n160サイズ: ${submittedData?.large160 || 0}件\n170サイズ: ${submittedData?.large170 || 0}件\n180サイズ: ${submittedData?.large180 || 0}件\n200サイズ: ${submittedData?.large200 || 0}件\n代引き: ${submittedData?.cashOnDelivery || 0}件\n合計: ${(parseInt(submittedData?.parcel || "0") || 0) + (parseInt(submittedData?.post || "0") || 0) + (parseInt(submittedData?.large160 || "0") || 0) + (parseInt(submittedData?.large170 || "0") || 0) + (parseInt(submittedData?.large180 || "0") || 0) + (parseInt(submittedData?.large200 || "0") || 0) + (parseInt(submittedData?.cashOnDelivery || "0") || 0)}件\n\n明日の稼働予定: ${submittedData?.tomorrow || "未選択"}`;
+                try {
+                  await navigator.clipboard.writeText(reportText);
+                  toast.success("テキストをコピーしました！");
+                } catch (error) {
+                  console.error('コピーエラー:', error);
+                  toast.error("コピーに失敗しました。");
+                }
+              }}
+              className="w-full bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-700 hover:to-gray-800 text-white"
+            >
+              <Copy className="mr-2 h-4 w-4" />
+              テキストをコピー
+            </Button>
+
+            <Button
+              onClick={() => setLocation("/staff")}
+              className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white"
+            >
+              ホームに戻る
+            </Button>
+          </div>
         </div>
       )}
     </div>
