@@ -1,0 +1,35 @@
+{
+  "query": "SELECT * FROM dailyReports WHERE staffId = 9 ORDER BY reportDate DESC LIMIT 1;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute SELECT * FROM dailyReports WHERE staffId = 9 ORDER BY reportDate DESC LIMIT 1;",
+  "rows": [
+    {
+      "id": "120001",
+      "staffId": "9",
+      "reportDate": "2026-01-02",
+      "assignedAreaId": "NULL",
+      "assignedArea": "未選択",
+      "parcelCount": "100",
+      "postCount": "40",
+      "largeItem160": "5",
+      "largeItem170": "0",
+      "largeItem180": "0",
+      "largeItem200": "0",
+      "cashOnDelivery": "0",
+      "largeItem210": "0",
+      "totalDeliveries": "145",
+      "observations": "NULL",
+      "troubleReport": "NULL",
+      "nextDaySchedule": "NULL",
+      "settlementImageUrl": "NULL",
+      "settlementImageKey": "NULL",
+      "otherNotes": "NULL",
+      "status": "submitted",
+      "createdAt": "2026-01-02 07:52:16",
+      "updatedAt": "2026-01-02 07:52:16"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tstaffId\treportDate\tassignedAreaId\tassignedArea\tparcelCount\tpostCount\tlargeItem160\tlargeItem170\tlargeItem180\tlargeItem200\tcashOnDelivery\tlargeItem210\ttotalDeliveries\tobservations\ttroubleReport\tnextDaySchedule\tsettlementImageUrl\tsettlementImageKey\totherNotes\tstatus\tcreatedAt\tupdatedAt\n120001\t9\t2026-01-02\tNULL\t未選択\t100\t40\t5\t0\t0\t0\t0\t0\t145\tNULL\tNULL\tNULL\tNULL\tNULL\tNULL\tsubmitted\t2026-01-02 07:52:16\t2026-01-02 07:52:16\n",
+  "stderr": "",
+  "execution_time_ms": 1595
+}

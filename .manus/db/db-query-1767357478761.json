@@ -1,0 +1,9 @@
+{
+  "query": "DELETE FROM dailyReports WHERE staffId = 9 AND reportDate = '2026-01-02' AND id < 180002;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute DELETE FROM dailyReports WHERE staffId = 9 AND reportDate = '2026-01-02' AND id < 180002;",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 1631
+}

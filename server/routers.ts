@@ -246,12 +246,12 @@ export const appRouter = router({
 
   // Daily report procedures
   dailyReport: router({
-    getByStaffId: protectedProcedure
+    getByStaffId: publicProcedure
       .input(z.object({ staffId: z.number(), limit: z.number().optional() }))
       .query(async ({ input }) => {
         return await getDailyReportsByStaffId(input.staffId, input.limit);
       }),
-    getByStaffAndDate: protectedProcedure
+    getByStaffAndDate: publicProcedure
       .input(z.object({ staffId: z.number(), reportDate: z.date() }))
       .query(async ({ input }) => {
         return await getDailyReportByStaffAndDate(input.staffId, input.reportDate);
@@ -270,7 +270,7 @@ export const appRouter = router({
         largeItem170: z.number(),
         largeItem180: z.number(),
         largeItem200: z.number(),
-        largeItem210: z.number(),
+        cashOnDelivery: z.number(),
         observations: z.string().optional(),
         troubleReport: z.string().optional(),
         nextDaySchedule: z.string().optional(),
@@ -284,7 +284,7 @@ export const appRouter = router({
         
         const totalDeliveries = input.parcelCount + input.postCount + 
           input.largeItem160 + input.largeItem170 + input.largeItem180 + 
-          input.largeItem200 + input.largeItem210;
+          input.largeItem200 + input.cashOnDelivery;
         
         const result = await db.insert(dailyReports).values({
           ...input,
@@ -320,7 +320,7 @@ export const appRouter = router({
         largeItem170: z.number(),
         largeItem180: z.number(),
         largeItem200: z.number(),
-        largeItem210: z.number(),
+        cashOnDelivery: z.number(),
         observations: z.string().optional(),
         troubleReport: z.string().optional(),
         nextDaySchedule: z.string().optional(),
@@ -334,7 +334,7 @@ export const appRouter = router({
         
         const totalDeliveries = input.parcelCount + input.postCount + 
           input.largeItem160 + input.largeItem170 + input.largeItem180 + 
-          input.largeItem200 + input.largeItem210;
+          input.largeItem200 + input.cashOnDelivery;
         
         const result = await db.update(dailyReports)
           .set({
@@ -349,30 +349,32 @@ export const appRouter = router({
 
   // Attendance procedures
   attendance: router({
-    getByStaffAndDate: protectedProcedure
+    getByStaffAndDate: publicProcedure
       .input(z.object({ staffId: z.number(), attendanceDate: z.date() }))
       .query(async ({ input }) => {
         return await getAttendanceByStaffAndDate(input.staffId, input.attendanceDate);
       }),
-    getByStaffId: protectedProcedure
+    getByStaffId: publicProcedure
       .input(z.object({ staffId: z.number(), limit: z.number().optional() }))
       .query(async ({ input }) => {
         return await getAttendanceByStaffId(input.staffId, input.limit);
       }),
-    checkIn: protectedProcedure
-      .input(z.object({ staffId: z.number(), attendanceDate: z.date() }))
+    checkIn: publicProcedure
+      .input(z.object({ staffId: z.number(), attendanceDate: z.string() }))
       .mutation(async ({ input }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
         
-        const existing = await getAttendanceByStaffAndDate(input.staffId, input.attendanceDate);
+        // 文字列をDate型に変換
+        const dateObj = new Date(input.attendanceDate);
+        const existing = await getAttendanceByStaffAndDate(input.staffId, dateObj);
         if (existing) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "Already checked in today" });
         }
         
         const result = await db.insert(attendanceRecords).values({
           staffId: input.staffId,
-          attendanceDate: input.attendanceDate,
+          attendanceDate: dateObj,
           checkInTime: new Date(),
           status: "working",
         });

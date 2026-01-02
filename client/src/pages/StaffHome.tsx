@@ -76,7 +76,8 @@ export default function StaffHome() {
   const todayDeliveries = selectedDayReport 
     ? (selectedDayReport.parcelCount || 0) + (selectedDayReport.postCount || 0) + 
       (selectedDayReport.largeItem160 || 0) + (selectedDayReport.largeItem170 || 0) + 
-      (selectedDayReport.largeItem180 || 0) + (selectedDayReport.largeItem200 || 0)
+      (selectedDayReport.largeItem180 || 0) + (selectedDayReport.largeItem200 || 0) + 
+      (selectedDayReport.cashOnDelivery || 0)
     : 0;
 
   // 今週の実績を計算
@@ -92,7 +93,8 @@ export default function StaffHome() {
     .reduce((sum, r) => {
       return sum + (r.parcelCount || 0) + (r.postCount || 0) + 
         (r.largeItem160 || 0) + (r.largeItem170 || 0) + 
-        (r.largeItem180 || 0) + (r.largeItem200 || 0);
+        (r.largeItem180 || 0) + (r.largeItem200 || 0) + 
+        (r.cashOnDelivery || 0);
     }, 0) || 0;
 
   // 今月の実績を計算
@@ -107,7 +109,8 @@ export default function StaffHome() {
     .reduce((sum, r) => {
       return sum + (r.parcelCount || 0) + (r.postCount || 0) + 
         (r.largeItem160 || 0) + (r.largeItem170 || 0) + 
-        (r.largeItem180 || 0) + (r.largeItem200 || 0);
+        (r.largeItem180 || 0) + (r.largeItem200 || 0) + 
+        (r.cashOnDelivery || 0);
     }, 0) || 0;
 
   // 前日の実績を計算
@@ -139,7 +142,8 @@ export default function StaffHome() {
     .reduce((sum, r) => {
       return sum + (r.parcelCount || 0) + (r.postCount || 0) + 
         (r.largeItem160 || 0) + (r.largeItem170 || 0) + 
-        (r.largeItem180 || 0) + (r.largeItem200 || 0);
+        (r.largeItem180 || 0) + (r.largeItem200 || 0) + 
+        (r.cashOnDelivery || 0);
     }, 0) || 0;
 
   // 過去最高記録を計算
@@ -234,7 +238,7 @@ export default function StaffHome() {
     try {
       await checkInMutation.mutateAsync({
         staffId: currentStaff.id,
-        attendanceDate: getJSTDate(),
+        attendanceDate: getJSTDateString(),
       });
       
       setCheckedIn(true);

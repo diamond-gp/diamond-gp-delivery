@@ -34,7 +34,7 @@ export default function Login() {
       const result = await staffLoginMutation.mutateAsync({ staffId, phoneNumber });
       if (result.success) {
         localStorage.setItem("userType", "staff");
-        localStorage.setItem("staffId", result.staffId.toString());
+        localStorage.setItem("staffId", staffId); // 入力されたstaffId文字列を保存
         setLocation("/staff");
       } else {
         setError("スタッフIDまたは電話番号が正しくありません");

@@ -43,6 +43,11 @@ export default function DeliveryForm() {
   
   // スタッフ名を取得
   const staffName = localStorage.getItem("staffName") || "スタッフ";
+  const staffIdString = localStorage.getItem("staffId") || "";
+  
+  // スタッフ情報を取得
+  const staffsQuery = trpc.staff.getAll.useQuery();
+  const currentStaff = staffsQuery.data?.find(s => s.staffId === staffIdString);
   const [formData, setFormData] = useState({
     area: "",
     parcel: "",
@@ -85,14 +90,13 @@ export default function DeliveryForm() {
     const tomorrowValue = formElements.tomorrow?.value || "未選択";
     
     try {
-      const staffId = localStorage.getItem("staffId");
-      if (!staffId) {
-        toast.error("スタッフIDが見つかりません。再度ログインしてください。");
+      if (!currentStaff) {
+        toast.error("スタッフ情報が見つかりません。再度ログインしてください。");
         return;
       }
 
       const submissionData = {
-        staffId: parseInt(staffId),
+        staffId: currentStaff.id,
         reportDate: new Date(),
         assignedArea: areaValue,
         parcelCount: parseInt(formData.parcel) || 0,
@@ -101,7 +105,7 @@ export default function DeliveryForm() {
         largeItem170: parseInt(formData.large170) || 0,
         largeItem180: parseInt(formData.large180) || 0,
         largeItem200: parseInt(formData.large200) || 0,
-        largeItem210: parseInt(formData.cashOnDelivery) || 0,
+        cashOnDelivery: parseInt(formData.cashOnDelivery) || 0,
         observations: formData.notes || undefined,
         troubleReport: formData.troubleCategory && formData.troubleDetail 
           ? `[種別] ${formData.troubleCategory}\n[詳細] ${formData.troubleDetail}` 

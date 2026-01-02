@@ -1,4 +1,4 @@
-import { eq, and, gte, lte, desc, isNull } from "drizzle-orm";
+import { eq, and, gte, lte, desc, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { createPool } from "mysql2/promise";
 import { InsertUser, users, staffs, vehicles, dailyReports, attendanceRecords, repairReservations, staffReferrals, adminAccounts, notifications } from "../drizzle/schema";
@@ -179,10 +179,16 @@ export async function getAllDailyReports() {
 export async function getAttendanceByStaffAndDate(staffId: number, attendanceDate: Date) {
   const db = await getDb();
   if (!db) return undefined;
-  const result = await db.select().from(attendanceRecords).where(
-    and(eq(attendanceRecords.staffId, staffId), eq(attendanceRecords.attendanceDate, attendanceDate))
-  ).limit(1);
-  return result.length > 0 ? result[0] : undefined;
+  // Date型をYYYY-MM-DD形式の文字列に変換
+  const dateString = attendanceDate.toISOString().split('T')[0];
+  // 生SQLクエリを使用して日付比較を行う
+  const result: any = await db.execute(sql`
+    SELECT * FROM ${attendanceRecords} 
+    WHERE staffId = ${staffId} AND attendanceDate = ${dateString}
+    LIMIT 1
+  `);
+  const rows = Array.isArray(result) ? result : result[0];
+  return rows && rows.length > 0 ? rows[0] : undefined;
 }
 
 export async function getAttendanceByStaffId(staffId: number, limit?: number) {
