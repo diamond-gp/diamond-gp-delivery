@@ -94,6 +94,9 @@ export default function AdminHome() {
   });
   const updateAdminIdMutation = trpc.admin.updateAdminId.useMutation();
   const updatePasswordMutation = trpc.admin.updatePassword.useMutation();
+  const deleteReportMutation = trpc.dailyReport.delete.useMutation({
+    onSuccess: () => refetchReports(),
+  });
   
   const [repairRecords, setRepairRecords] = useState<Record<number, Array<{ id: number; date: string; category: string; description: string; cost: number }>>>({})
 
@@ -1506,7 +1509,31 @@ export default function AdminHome() {
                       <p className="font-bold text-slate-800">{report.staffName}</p>
                       <p className="text-xs text-gray-600">{report.date} | {report.area}</p>
                     </div>
-                    <span className="text-sm font-semibold text-blue-600">合計: {report.total}件</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-blue-600">合計: {report.total}件</span>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => {
+                          if (window.confirm(`${report.staffName}の${report.date}の日報を削除しますか？`)) {
+                            deleteReportMutation.mutate(
+                              { id: report.id },
+                              {
+                                onSuccess: () => {
+                                  alert('日報を削除しました。');
+                                },
+                                onError: (error) => {
+                                  console.error('Failed to delete report:', error);
+                                  alert('日報の削除に失敗しました。');
+                                },
+                              }
+                            );
+                          }
+                        }}
+                      >
+                        削除
+                      </Button>
+                    </div>
                   </div>
                   <div className="flex gap-2 text-xs mt-2">
                     <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded">宅配便: {report.parcel}件</span>

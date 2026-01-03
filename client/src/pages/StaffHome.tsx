@@ -62,15 +62,23 @@ export default function StaffHome() {
   });
   // Note: attendanceRecords are fetched per staff, not all at once
   
-  const [checkedIn, setCheckedIn] = useState(false);
+  // 現在のスタッフ情報を取得
+  const currentStaff = staffsQuery.data?.find(s => s.staffId === staffId);
+  
+  // 本日の出勤状態をデータベースから取得
+  const todayString = getJSTDateString();
+  const todayAttendanceRecord = attendanceQuery.data?.find(a => {
+    const attendanceDate = a.attendanceDate instanceof Date ? a.attendanceDate : new Date(a.attendanceDate);
+    const attendanceDateString = attendanceDate.toISOString().split('T')[0];
+    return a.staffId === currentStaff?.id && attendanceDateString === todayString;
+  });
+  const checkedIn = !!todayAttendanceRecord;
+  const [localCheckedIn, setLocalCheckedIn] = useState(false);
   const [message, setMessage] = useState("");
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [showMaxRecordDetail, setShowMaxRecordDetail] = useState(false);
   const [cancelCount, setCancelCount] = useState(0);
   const [selectedDateOffset, setSelectedDateOffset] = useState(0); // 0=今日, -1=昨日, -2=一昨日...
-
-  // 現在のスタッフ情報を取得
-  const currentStaff = staffsQuery.data?.find(s => s.staffId === staffId);
   
   // 現在のスタッフの車両情報を取得
   const currentVehicle = vehiclesQuery.data?.find(v => v.assignedStaffId === currentStaff?.id);
@@ -249,13 +257,12 @@ export default function StaffHome() {
     const todayString = getJSTDateString();
     
     if (checkedInDate === todayString) {
-      setCheckedIn(true);
+      setLocalCheckedIn(true);
       setCancelCount(parseInt(cancelCountToday || "0"));
     } else {
       // 日付が変わったらリセット
       localStorage.removeItem("checkedInDate");
       localStorage.removeItem("cancelCountToday");
-      setCheckedIn(false);
       setCancelCount(0);
     }
   }, []);
@@ -272,7 +279,6 @@ export default function StaffHome() {
         attendanceDate: attendanceDateWithNoon,
        });
       
-      setCheckedIn(true);
       localStorage.setItem("checkedInDate", todayStr);
       localStorage.setItem("cancelCountToday", "0");
       setCancelCount(0);
@@ -298,7 +304,6 @@ export default function StaffHome() {
     }
     
     if (storedCancelCount < 1) {
-      setCheckedIn(false);
       localStorage.removeItem("checkedInDate");
       const newCancelCount = storedCancelCount + 1;
       setCancelCount(newCancelCount);

@@ -377,6 +377,15 @@ export const appRouter = router({
           .where(eq(dailyReports.id, input.id));
         return result;
       }),
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+        
+        await db.delete(dailyReports).where(eq(dailyReports.id, input.id));
+        return { success: true };
+      }),
   }),
 
   // Attendance procedures
