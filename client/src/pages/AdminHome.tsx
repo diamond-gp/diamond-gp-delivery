@@ -198,7 +198,8 @@ export default function AdminHome() {
         const staffReport = dayReports.find(r => r.staffId === staff.id);
         if (staffReport) {
           const largeCount = (staffReport.largeItem160 || 0) + (staffReport.largeItem170 || 0) + (staffReport.largeItem180 || 0) + (staffReport.largeItem200 || 0);
-          result[staff.staffId] = (staffReport.parcelCount || 0) + (staffReport.postCount || 0) + largeCount;
+          const cashOnDeliveryCount = staffReport.cashOnDelivery || 0;
+          result[staff.staffId] = (staffReport.parcelCount || 0) + (staffReport.postCount || 0) + largeCount + cashOnDeliveryCount;
         } else {
           result[staff.staffId] = 0;
         }
@@ -909,6 +910,19 @@ export default function AdminHome() {
                           onClick={() => setEditingStaff(null)}
                         >
                           キャンセル
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          className="flex-1 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 shadow-lg"
+                          size="sm"
+                          onClick={() => {
+                            if (window.confirm(`本当にスタッフ「${staff.name}」を削除しますか？`)) {
+                              deleteStaffMutation.mutate({ id: staff.id });
+                              setEditingStaff(null);
+                            }
+                          }}
+                        >
+                          削除
                         </Button>
                       </div>
                     </CardContent>
