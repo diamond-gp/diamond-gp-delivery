@@ -28,10 +28,8 @@ export async function authenticateStaff(staffId: string, phoneNumber: string) {
     return null;
   }
   
-  if (staff.status !== 'active') {
-    console.log('[authenticateStaff] Staff account is not active:', staff.status);
-    return null;
-  }
+  // Note: We don't check status here to allow login regardless of work status
+  // Status check should be done when submitting daily reports or performing work-related actions
   
   console.log('[authenticateStaff] Authentication successful for staff:', staff.id);
   return staff;
