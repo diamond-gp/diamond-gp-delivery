@@ -318,10 +318,20 @@ export const appRouter = router({
         try {
           const staff = await getStaffById(input.staffId);
           const staffName = staff?.accountHolder || staff?.staffId || `スタッフID: ${input.staffId}`;
+          
+          // Format date and time in Japan timezone (JST)
+          const now = new Date();
+          const jstDate = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Tokyo' }));
+          const day = String(jstDate.getDate()).padStart(2, '0');
+          const month = String(jstDate.getMonth() + 1).padStart(2, '0');
+          const hours = String(jstDate.getHours()).padStart(2, '0');
+          const minutes = String(jstDate.getMinutes()).padStart(2, '0');
+          const formattedDateTime = `${day}/${month}/${hours}:${minutes}`;
+          
           const { notifyOwner } = await import("./_core/notification");
           await notifyOwner({
-            title: isUpdate ? `日報が更新されました` : `新しい日報が提出されました`,
-            content: `${staffName}が日報を${isUpdate ? '更新' : '提出'}しました。\n配達数: ${totalDeliveries}件\n報告日: ${input.reportDate.toISOString().split('T')[0]}`,
+            title: `${formattedDateTime} :${staffName}さんが日報を提出しました。`,
+            content: `配達数: ${totalDeliveries}件\n報告日: ${input.reportDate.toISOString().split('T')[0]}\n割当エリア: ${input.assignedArea}`,
           });
         } catch (error) {
           console.error("Failed to notify admin:", error);
