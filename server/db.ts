@@ -128,7 +128,7 @@ export async function getStaffByStaffIdAndPhone(staffId: string, phoneNumber: st
 export async function getAllStaffs() {
   const db = await getDb();
   if (!db) return [];
-  return await db.select().from(staffs).where(eq(staffs.status, "active"));
+  return await db.select().from(staffs);
 }
 
 // Vehicle queries

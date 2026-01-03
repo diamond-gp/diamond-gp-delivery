@@ -394,7 +394,7 @@ export const appRouter = router({
     getAll: publicProcedure.query(async () => {
       return await getAllAttendanceRecords();
     }),
-    checkIn: protectedProcedure
+    checkIn: publicProcedure
       .input(z.object({ staffId: z.number(), attendanceDate: z.string() }))
       .mutation(async ({ input }) => {
         const db = await getDb();

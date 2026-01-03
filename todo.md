@@ -354,3 +354,18 @@ Manusを通さずに、ブラウザのプッシュ通知機能（PWA）を使用
 - [x] 日報提出時に出勤している（status='active'）スタッフのみが提出できるように制限（既に実装済み：「出勤する」ボタンでstatusを変更）
 - [x] ブラウザで動作テストと検証（twataruでログイン成功、status='inactive'でもログインできることを確認）
 
+
+## 第42次改善要件（出勤ボタンが反応しない問題の修正）
+
+### 問題
+スタッフページの「出勤する」ボタンをクリックしても反応しない
+
+### 修正タスク
+- [x] ブラウザコンソールでエラーを確認（エラーなし）
+- [x] 出勤ボタンのクリックイベントハンドラーを調査（handleCheckIn関数）
+- [x] 問題発見：attendance.checkInがprotectedProcedureを使用している（OAuth認証が必要）
+- [x] attendance.checkInをpublicProcedureに変更
+- [x] 問題発見：getAllStaffsがstatus='active'のスタッフのみを返すため、currentStaffがundefinedになる
+- [x] getAllStaffs関数を修正してstatusに関係なくすべてのスタッフを返す
+- [x] ブラウザで動作テストと検証（出勤ボタンが正常に動作、「出勤済み」に変更されることを確認）
+
