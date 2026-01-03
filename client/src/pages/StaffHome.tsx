@@ -5,7 +5,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLocation } from "wouter";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from "recharts";
-import { AlertTriangle, CheckCircle, Clock, TrendingUp, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { AlertTriangle, CheckCircle, Clock, TrendingUp, X, ChevronLeft, ChevronRight, MessageCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
 const motivationalMessages = [
@@ -54,10 +54,10 @@ export default function StaffHome() {
   
   // 出勤記録のmutation
   const checkInMutation = trpc.attendance.checkIn.useMutation({
-    onSuccess: () => {
-      utils.attendance.getByStaffId.invalidate();
-      utils.attendance.getAll.invalidate();
-      utils.staff.getAll.invalidate();
+    onSuccess: async () => {
+      await utils.attendance.getByStaffId.invalidate();
+      await utils.attendance.getAll.invalidate();
+      await utils.staff.getAll.invalidate();
     },
   });
   // Note: attendanceRecords are fetched per staff, not all at once
@@ -65,18 +65,22 @@ export default function StaffHome() {
   // 現在のスタッフ情報を取得
   const currentStaff = staffsQuery.data?.find(s => s.staffId === staffId);
   
-  // 本日の出勤状態をデータベースから取得
+  // 本日の出勤状態をデータベースから取得（最新のレコードを取得）
   const todayString = getJSTDateString();
-  const todayAttendanceRecord = attendanceQuery.data?.find(a => {
+  const todayAttendanceRecords = attendanceQuery.data?.filter(a => {
     const attendanceDate = a.attendanceDate instanceof Date ? a.attendanceDate : new Date(a.attendanceDate);
     const attendanceDateString = attendanceDate.toISOString().split('T')[0];
     return a.staffId === currentStaff?.id && attendanceDateString === todayString;
-  });
-  const checkedIn = !!todayAttendanceRecord;
+  }).sort((a, b) => b.id - a.id); // idの降順でソート
+  const todayAttendanceRecord = todayAttendanceRecords?.[0]; // 最新のレコードを取得
+  // checkInTimeがnullの場合はキャンセル済みと判定
+  const checkedIn = !!todayAttendanceRecord && !!todayAttendanceRecord.checkInTime;
   const [localCheckedIn, setLocalCheckedIn] = useState(false);
   const [message, setMessage] = useState("");
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [showMaxRecordDetail, setShowMaxRecordDetail] = useState(false);
+  const [showContactAdminDialog, setShowContactAdminDialog] = useState(false);
+  const [showNotificationDialog, setShowNotificationDialog] = useState(false);
   const [cancelCount, setCancelCount] = useState(0);
   const [selectedDateOffset, setSelectedDateOffset] = useState(0); // 0=今日, -1=昨日, -2=一昨日...
   
@@ -253,19 +257,21 @@ export default function StaffHome() {
 
     // Check if already checked in today (using JST)
     const checkedInDate = localStorage.getItem("checkedInDate");
-    const cancelCountToday = localStorage.getItem("cancelCountToday");
     const todayString = getJSTDateString();
     
     if (checkedInDate === todayString) {
       setLocalCheckedIn(true);
-      setCancelCount(parseInt(cancelCountToday || "0"));
     } else {
       // 日付が変わったらリセット
       localStorage.removeItem("checkedInDate");
-      localStorage.removeItem("cancelCountToday");
       setCancelCount(0);
     }
-  }, []);
+
+    // データベースから本日のcancelCountを取得
+    if (todayAttendanceRecord) {
+      setCancelCount(todayAttendanceRecord.cancelCount || 0);
+    }
+  }, [todayAttendanceRecord]);
 
   const handleCheckIn = async () => {
     if (!currentStaff) return;
@@ -280,8 +286,7 @@ export default function StaffHome() {
        });
       
       localStorage.setItem("checkedInDate", todayStr);
-      localStorage.setItem("cancelCountToday", "0");
-      setCancelCount(0);
+      // cancelCountはデータベースから自動的に取得されるので、ここでは設定しない
     } catch (error: any) {
       if (error.message.includes("Already checked in")) {
         alert("本日は既に出勤済みです。");
@@ -291,30 +296,54 @@ export default function StaffHome() {
     }
   };
 
-  const handleCancelCheckIn = () => {
-    const todayString = getJSTDateString();
-    const storedCancelDate = localStorage.getItem("cancelDate");
-    const storedCancelCount = parseInt(localStorage.getItem("cancelCountToday") || "0");
-    
-    // 日付が変わっていたらキャンセルカウントをリセット
-    if (storedCancelDate !== todayString) {
-      localStorage.setItem("cancelDate", todayString);
-      localStorage.setItem("cancelCountToday", "0");
-      setCancelCount(0);
-    }
-    
-    if (storedCancelCount < 1) {
+  const cancelCheckInMutation = trpc.attendance.cancelCheckIn.useMutation({
+    onSuccess: (result) => {
+      // キャンセル回数を更新
+      setCancelCount(result.cancelCount);
+      setShowCancelConfirm(false);
+      
+      // データを再取得
+      utils.attendance.getByStaffAndDate.invalidate();
+      utils.attendance.getAll.invalidate();
+      
+      // localStorageを削除して再出勤できるようにする
       localStorage.removeItem("checkedInDate");
-      const newCancelCount = storedCancelCount + 1;
-      setCancelCount(newCancelCount);
-      localStorage.setItem("cancelCountToday", newCancelCount.toString());
-      localStorage.setItem("cancelDate", todayString);
+      setLocalCheckedIn(false);
+      
+      alert(`出勤をキャンセルしました。残りキャンセル回数: ${2 - result.cancelCount}回`);
+    },
+    onError: (error: any) => {
+      alert(error.message || "キャンセルに失敗しました");
       setShowCancelConfirm(false);
-    } else {
-      // 2度目のキャンセル試行
-      alert("本日の出勤キャンセルは既に使用済みです。管理者に連絡をしてください。");
-      setShowCancelConfirm(false);
-    }
+    },
+  });
+
+  const handleCancelCheckIn = () => {
+    if (!currentStaff) return;
+    
+    const todayString = getJSTDateString();
+    cancelCheckInMutation.mutate({
+      staffId: currentStaff.id,
+      attendanceDate: todayString,
+    });
+  };
+
+  const contactAdminMutation = trpc.notification.contactAdmin.useMutation({
+    onSuccess: () => {
+      alert("管理者に連絡しました。");
+      setShowContactAdminDialog(false);
+    },
+    onError: (error: any) => {
+      alert(error.message || "連絡に失敗しました。");
+    },
+  });
+
+  const handleContactAdmin = () => {
+    if (!currentStaff) return;
+    contactAdminMutation.mutate({
+      staffId: currentStaff.id,
+      message: "出勤キャンセルの上限に達しました。出勤記録をリセットしてください。",
+    });
   };
 
   const handleLogout = () => {
@@ -353,9 +382,15 @@ export default function StaffHome() {
             <img src="/diamond-logo.png" alt="Diamond Logo" className="h-10 w-10" />
             <h1 className="text-xl font-bold">Diamond GP</h1>
           </div>
-          <Button variant="ghost" size="sm" onClick={handleLogout} className="text-white hover:bg-blue-700">
-            ログアウト
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setShowNotificationDialog(true)} className="text-white hover:bg-blue-700">
+              <MessageCircle className="mr-1" size={16} />
+              通知
+            </Button>
+            <Button variant="ghost" size="sm" onClick={handleLogout} className="text-white hover:bg-blue-700">
+              ログアウト
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -383,7 +418,7 @@ export default function StaffHome() {
               <CheckCircle className="mr-2" />
               出勤済み
             </Button>
-            {cancelCount < 1 && (
+            {(todayAttendanceRecord?.cancelCount || 0) < 2 && (
               <Button
                 onClick={() => setShowCancelConfirm(true)}
                 variant="outline"
@@ -393,11 +428,28 @@ export default function StaffHome() {
                 出勤をキャンセル
               </Button>
             )}
-            {cancelCount >= 1 && (
+            {(todayAttendanceRecord?.cancelCount || 0) === 1 && (
               <div className="bg-yellow-50 border border-yellow-300 rounded p-3">
                 <p className="text-sm text-yellow-800">
-                  ※本日の出勤キャンセルは1度のみ可能です。既に使用済みです。
+                  ※本日の出勤キャンセルは残り1回です。
                 </p>
+              </div>
+            )}
+            {(todayAttendanceRecord?.cancelCount || 0) >= 2 && (
+              <div className="space-y-3">
+                <div className="bg-red-50 border border-red-300 rounded p-3">
+                  <p className="text-sm text-red-800 font-semibold">
+                    ※キャンセル回数が上限に達しました。
+                  </p>
+                </div>
+                <Button
+                  onClick={() => setShowContactAdminDialog(true)}
+                  variant="outline"
+                  className="w-full py-4 text-base font-semibold border-blue-300 text-blue-600 hover:bg-blue-50"
+                >
+                  <MessageCircle className="mr-2" size={18} />
+                  管理者へ連絡する
+                </Button>
               </div>
             )}
           </>
@@ -424,6 +476,59 @@ export default function StaffHome() {
                 className="bg-red-600 hover:bg-red-700 text-white"
               >
                 キャンセルする
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Contact Admin Dialog */}
+        <Dialog open={showContactAdminDialog} onOpenChange={setShowContactAdminDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>管理者へ連絡</DialogTitle>
+              <DialogDescription>
+                出勤キャンセルの上限に達しました。管理者に連絡しますか？
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                onClick={() => setShowContactAdminDialog(false)}
+                variant="outline"
+              >
+                キャンセル
+              </Button>
+              <Button
+                onClick={handleContactAdmin}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                連絡する
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Notification Dialog */}
+        <Dialog open={showNotificationDialog} onOpenChange={setShowNotificationDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>通知</DialogTitle>
+              <DialogDescription>
+                管理者からの通知を表示します。
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div className="bg-blue-50 border border-blue-300 rounded p-3">
+                <p className="text-sm text-blue-800">
+                  現在、通知はありません。
+                </p>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                onClick={() => setShowNotificationDialog(false)}
+                variant="outline"
+              >
+                閉じる
               </Button>
             </DialogFooter>
           </DialogContent>

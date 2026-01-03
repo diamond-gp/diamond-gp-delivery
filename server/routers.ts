@@ -411,15 +411,27 @@ export const appRouter = router({
         
         // 文字列をDate型に変換
         const dateObj = new Date(input.attendanceDate);
-      const existing = await getAttendanceByStaffAndDate(input.staffId, dateObj);
+        const existing = await getAttendanceByStaffAndDate(input.staffId, dateObj);
+        
+        // 既存のキャンセル回数を取得
+        let currentCancelCount = 0;
         if (existing && (Array.isArray(existing) ? existing.length > 0 : true)) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "Already checked in today" });
-        }        
+          const record = Array.isArray(existing) ? existing[0] : existing;
+          // checkInTimeがnullの場合はキャンセル済みなので再出勤可能
+          if (record.checkInTime) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Already checked in today" });
+          }
+          currentCancelCount = record.cancelCount || 0;
+          // 古いレコードを削除
+          await db.delete(attendanceRecords).where(eq(attendanceRecords.id, record.id));
+        }
+        
         const result = await db.insert(attendanceRecords).values({
           staffId: input.staffId,
           attendanceDate: dateObj,
           checkInTime: new Date(),
           status: "working",
+          cancelCount: currentCancelCount, // 既存のキャンセル回数を引き継ぐ
         });
         
         // Notify admin
@@ -433,6 +445,44 @@ export const appRouter = router({
         }
         
         return result;
+      }),
+    cancelCheckIn: publicProcedure
+      .input(z.object({ staffId: z.number(), attendanceDate: z.string() }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+        
+        // 文字列をDate型に変換
+        const dateObj = new Date(input.attendanceDate);
+        const existing = await getAttendanceByStaffAndDate(input.staffId, dateObj);
+        
+        if (!existing || (Array.isArray(existing) && existing.length === 0)) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "出勤記録が見つかりません" });
+        }
+        
+        const record = Array.isArray(existing) ? existing[0] : existing;
+        const currentCancelCount = record.cancelCount || 0;
+        
+        // キャンセル回数が2回以上の場合はエラー
+        if (currentCancelCount >= 2) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "キャンセル回数が上限に達しました。管理者に連絡してください。" });
+        }
+        
+        // 出勤記録を削除
+        await db.delete(attendanceRecords).where(
+          eq(attendanceRecords.id, record.id)
+        );
+        
+        // キャンセル回数を記録（同じ日付で再度INSERTし、cancelCountをインクリメント）
+        await db.insert(attendanceRecords).values({
+          staffId: input.staffId,
+          attendanceDate: dateObj,
+          checkInTime: null,
+          status: "working",
+          cancelCount: currentCancelCount + 1,
+        });
+        
+        return { success: true, cancelCount: currentCancelCount + 1 };
       }),
   }),
 
@@ -715,6 +765,30 @@ export const appRouter = router({
           unsubmittedCount: result.unsubmittedCount,
           unsubmittedStaffs: result.unsubmittedStaffs,
         };
+      }),
+    contactAdmin: publicProcedure
+      .input(z.object({ staffId: z.number(), message: z.string() }))
+      .mutation(async ({ input }) => {
+        const staff = await getStaffById(input.staffId);
+        if (!staff) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "スタッフが見つかりません" });
+        }
+        
+        // 管理者に通知を送信
+        const { notifyOwner } = await import("./_core/notification");
+        const notificationSent = await notifyOwner({
+          title: `スタッフからの連絡`,
+          content: `スタッフID: ${staff.staffId}\nメッセージ: ${input.message}`,
+        });
+        
+        if (!notificationSent) {
+          throw new TRPCError({ 
+            code: "INTERNAL_SERVER_ERROR", 
+            message: "通知の送信に失敗しました。" 
+          });
+        }
+        
+        return { success: true, message: "管理者に連絡しました。" };
       }),
   }),
 });

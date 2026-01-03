@@ -1,0 +1,22 @@
+{
+  "query": "SELECT ar.*, s.staffId FROM attendanceRecords ar JOIN staffs s ON ar.staffId = s.id WHERE s.staffId = 'TEST001' ORDER BY ar.attendanceDate DESC LIMIT 1;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute SELECT ar.*, s.staffId FROM attendanceRecords ar JOIN staffs s ON ar.staffId = s.id WHERE s.staffId = 'TEST001' ORDER BY ar.attendanceDate DESC LIMIT 1;",
+  "rows": [
+    {
+      "id": "60005",
+      "staffId": "TEST001",
+      "attendanceDate": "2026-01-03",
+      "checkInTime": "NULL",
+      "checkOutTime": "NULL",
+      "status": "working",
+      "canCancel": "1",
+      "createdAt": "2026-01-03 17:33:44",
+      "updatedAt": "2026-01-03 17:33:44",
+      "cancelCount": "1"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tstaffId\tattendanceDate\tcheckInTime\tcheckOutTime\tstatus\tcanCancel\tcreatedAt\tupdatedAt\tcancelCount\tstaffId\n60005\t120001\t2026-01-03\tNULL\tNULL\tworking\t1\t2026-01-03 17:33:44\t2026-01-03 17:33:44\t1\tTEST001\n",
+  "stderr": "",
+  "execution_time_ms": 1572
+}

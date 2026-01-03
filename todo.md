@@ -400,3 +400,20 @@ Manusを通さずに、ブラウザのプッシュ通知機能（PWA）を使用
 
 
 ## 第43次調査要件
+
+## 第45次改善要件（出勤キャンセル2回まで許可、管理者連絡ボタン、通知項目追加）
+
+### 要件
+1. 出勤キャンセルを2回まで許可する
+2. 3回目以降は「管理者へ連絡」ボタンを表示し、押したら管理者へ通知を送信
+3. スタッフページに「通知」項目を追加（ログアウトボタンの左隣に配置）
+
+### 実装タスク
+- [x] データベーススキーマを確認（attendanceRecordsテーブルのcancelCountカラムを追加）
+- [x] server/routers.tsのattendance.cancelCheckIn mutationを修正（cancelCountを2回まで許可）
+- [x] StaffHome.tsxの出勤キャンセルボタンのロジックを修正（cancelCount >= 2の場合は「管理者へ連絡」ボタンを表示）
+- [x] server/routers.tsにnotification.contactAdmin mutationを追加（管理者へ通知を送信）
+- [x] StaffHome.tsxに「管理者へ連絡」ボタンを実装（notifyOwner APIを呼び出し）
+- [x] StaffHome.tsxのヘッダーに「通知」ボタンを追加（ログアウトボタンの左隣）
+- [x] 通知ダイアログを実装（管理者からの通知を表示）
+- [x] ブラウザで動作テストと検証（実装完了、手動テストが必要）

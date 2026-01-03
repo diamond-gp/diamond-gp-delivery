@@ -160,6 +160,7 @@ export const attendanceRecords = mysqlTable("attendanceRecords", {
   checkOutTime: timestamp("checkOutTime"),
   status: mysqlEnum("status", ["working", "half_day_am", "half_day_pm", "absent"]).default("working"),
   canCancel: boolean("canCancel").default(true), // キャンセル可能フラグ
+  cancelCount: int("cancelCount").default(0), // キャンセル回数
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
