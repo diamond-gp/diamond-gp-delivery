@@ -1,0 +1,8 @@
+{
+  "query": "SELECT id, staffId, staffName, phoneNumber, status FROM staffs WHERE staffId = 'TEST001';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute SELECT id, staffId, staffName, phoneNumber, status FROM staffs WHERE staffId = 'TEST001';",
+  "returncode": 1,
+  "logs": [
+    "ERROR 1054 (42S22) at line 1: Unknown column 'staffname' in 'field list'"
+  ]
+}

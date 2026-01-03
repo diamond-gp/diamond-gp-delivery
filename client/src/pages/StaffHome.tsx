@@ -7,6 +7,7 @@ import { useLocation } from "wouter";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from "recharts";
 import { AlertTriangle, CheckCircle, Clock, TrendingUp, X, ChevronLeft, ChevronRight, MessageCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 
 const motivationalMessages = [
   "本日もご安全に！",
@@ -55,9 +56,11 @@ export default function StaffHome() {
   // 出勤記録のmutation
   const checkInMutation = trpc.attendance.checkIn.useMutation({
     onSuccess: async () => {
-      await utils.attendance.getByStaffId.invalidate();
+      await utils.attendance.getByStaffAndDate.invalidate();
       await utils.attendance.getAll.invalidate();
-      await utils.staff.getAll.invalidate();
+      // データの再取得を確実にする
+      await utils.attendance.getByStaffAndDate.refetch();
+      toast.success("出勤しました");
     },
   });
   // Note: attendanceRecords are fetched per staff, not all at once
