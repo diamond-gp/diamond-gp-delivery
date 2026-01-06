@@ -1,0 +1,9 @@
+{
+  "query": "SELECT dr.id, s.staffId, s.accountHolder, dr.reportDate, dr.totalDeliveries, dr.createdAt FROM dailyReports dr JOIN staffs s ON dr.staffId = s.id WHERE DATE(dr.reportDate) = CURDATE() ORDER BY s.staffId, dr.createdAt;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute SELECT dr.id, s.staffId, s.accountHolder, dr.reportDate, dr.totalDeliveries, dr.createdAt FROM dailyReports dr JOIN staffs s ON dr.staffId = s.id WHERE DATE(dr.reportDate) = CURDATE() ORDER BY s.staffId, dr.createdAt;",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 1652
+}

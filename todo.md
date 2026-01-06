@@ -424,3 +424,11 @@ Manusを通さずに、ブラウザのプッシュ通知機能（PWA）を使用
 - [x] checkInMutationのonSuccessでrefetch()を追加してデータの再取得を確実にする
 - [x] デバッグログを追加してcancelCountの値を確認（refetch()で解決）
 - [x] ブラウザで動作確認（3回目の出勤で「管理者へ連絡」ボタンが表示されることを確認）
+
+
+## 第47次修正要件（日報重複提出問題の修正）
+- [x] 問題確認：同じスタッフが同じ日に複数回日報を提出すると統計が重複カウントされる
+- [x] server/db.tsのgetDailyReportByStaffAndDateを修正（Date型をstring型に変更、sqlで日付比較）
+- [x] server/routers.tsのdailyReport.create mutationでreportDateをYYYY-MM-DD形式に変換
+- [x] 重複した日報データをデータベースから削除
+- [x] 重複防止機能が正しく動作することを確認（次回の提出から有効）

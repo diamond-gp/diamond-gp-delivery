@@ -255,7 +255,8 @@ export const appRouter = router({
     getByStaffAndDate: publicProcedure
       .input(z.object({ staffId: z.number(), reportDate: z.date() }))
       .query(async ({ input }) => {
-        return await getDailyReportByStaffAndDate(input.staffId, input.reportDate);
+        const reportDateStr = input.reportDate.toISOString().split('T')[0];
+        return await getDailyReportByStaffAndDate(input.staffId, reportDateStr);
       }),
     getAll: publicProcedure.query(async () => {
       return await getAllDailyReports();
@@ -287,8 +288,11 @@ export const appRouter = router({
           input.largeItem160 + input.largeItem170 + input.largeItem180 + 
           input.largeItem200 + input.cashOnDelivery;
         
+        // Convert Date to YYYY-MM-DD string format
+        const reportDateStr = input.reportDate.toISOString().split('T')[0];
+        
         // Check if a report already exists for this staff and date
-        const existingReport = await getDailyReportByStaffAndDate(input.staffId, input.reportDate);
+        const existingReport = await getDailyReportByStaffAndDate(input.staffId, reportDateStr);
         
         let result;
         let isUpdate = false;

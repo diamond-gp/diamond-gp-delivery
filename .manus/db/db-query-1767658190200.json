@@ -1,0 +1,26 @@
+{
+  "query": "SELECT id, staffId, DATE(reportDate) as date, parcelCount, postCount, createdAt FROM dailyReports WHERE staffId IN (SELECT staffId FROM dailyReports GROUP BY staffId, DATE(reportDate) HAVING COUNT(*) > 1) ORDER BY staffId, reportDate, createdAt",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute SELECT id, staffId, DATE(reportDate) as date, parcelCount, postCount, createdAt FROM dailyReports WHERE staffId IN (SELECT staffId FROM dailyReports GROUP BY staffId, DATE(reportDate) HAVING COUNT(*) > 1) ORDER BY staffId, reportDate, createdAt",
+  "rows": [
+    {
+      "id": "330001",
+      "staffId": "120002",
+      "date": "2026-01-04",
+      "parcelCount": "100",
+      "postCount": "50",
+      "createdAt": "2026-01-05 02:01:17"
+    },
+    {
+      "id": "330002",
+      "staffId": "120002",
+      "date": "2026-01-04",
+      "parcelCount": "150",
+      "postCount": "40",
+      "createdAt": "2026-01-05 02:02:56"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tstaffId\tdate\tparcelCount\tpostCount\tcreatedAt\n330001\t120002\t2026-01-04\t100\t50\t2026-01-05 02:01:17\n330002\t120002\t2026-01-04\t150\t40\t2026-01-05 02:02:56\n",
+  "stderr": "",
+  "execution_time_ms": 1544
+}

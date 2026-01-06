@@ -1,0 +1,9 @@
+{
+  "query": "DELETE FROM dailyReports WHERE id IN (SELECT id FROM (SELECT dr.id FROM dailyReports dr JOIN staffs s ON dr.staffId = s.id WHERE (s.staffId, DATE(dr.reportDate), dr.createdAt) NOT IN (SELECT s2.staffId, DATE(dr2.reportDate), MAX(dr2.createdAt) FROM dailyReports dr2 JOIN staffs s2 ON dr2.staffId = s2.id GROUP BY s2.staffId, DATE(dr2.reportDate)) AND (s.staffId, DATE(dr.reportDate)) IN (SELECT s3.staffId, DATE(dr3.reportDate) FROM dailyReports dr3 JOIN staffs s3 ON dr3.staffId = s3.id GROUP BY s3.staffId, DATE(dr3.reportDate) HAVING COUNT(*) > 1)) AS temp);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute DELETE FROM dailyReports WHERE id IN (SELECT id FROM (SELECT dr.id FROM dailyReports dr JOIN staffs s ON dr.staffId = s.id WHERE (s.staffId, DATE(dr.reportDate), dr.createdAt) NOT IN (SELECT s2.staffId, DATE(dr2.reportDate), MAX(dr2.createdAt) FROM dailyReports dr2 JOIN staffs s2 ON dr2.staffId = s2.id GROUP BY s2.staffId, DATE(dr2.reportDate)) AND (s.staffId, DATE(dr.reportDate)) IN (SELECT s3.staffId, DATE(dr3.reportDate) FROM dailyReports dr3 JOIN staffs s3 ON dr3.staffId = s3.id GROUP BY s3.staffId, DATE(dr3.reportDate) HAVING COUNT(*) > 1)) AS temp);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 1558
+}

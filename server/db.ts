@@ -160,11 +160,14 @@ export async function getDailyReportsByStaffId(staffId: number, limit?: number) 
   return await query;
 }
 
-export async function getDailyReportByStaffAndDate(staffId: number, reportDate: Date) {
+export async function getDailyReportByStaffAndDate(staffId: number, reportDate: string) {
   const db = await getDb();
   if (!db) return undefined;
   const result = await db.select().from(dailyReports).where(
-    and(eq(dailyReports.staffId, staffId), eq(dailyReports.reportDate, reportDate))
+    and(
+      eq(dailyReports.staffId, staffId),
+      sql`DATE(${dailyReports.reportDate}) = ${reportDate}`
+    )
   ).limit(1);
   return result.length > 0 ? result[0] : undefined;
 }

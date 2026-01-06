@@ -59,7 +59,7 @@ export default function StaffHome() {
       await utils.attendance.getByStaffAndDate.invalidate();
       await utils.attendance.getAll.invalidate();
       // データの再取得を確実にする
-      await utils.attendance.getByStaffAndDate.refetch();
+      await attendanceQuery.refetch();
       toast.success("出勤しました");
     },
   });
