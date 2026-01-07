@@ -105,3 +105,9 @@ temp/
 *.db
 *.sqlite
 *.sqlite3
+
+# Data exports
+data/
+
+# Manus database logs (security-sensitive)
+.manus/db/
