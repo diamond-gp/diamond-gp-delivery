@@ -118,7 +118,7 @@ async function importReports(jsonPath) {
           @observations, @troubleReport, @nextDaySchedule,
           @settlementImageUrl, @settlementImageKey, @otherNotes, @status
         )
-        ON CONFLICT(rowid) DO UPDATE SET
+        ON CONFLICT(staffId, reportDate) DO UPDATE SET
           assignedAreaId = excluded.assignedAreaId,
           assignedArea = excluded.assignedArea,
           parcelCount = excluded.parcelCount,

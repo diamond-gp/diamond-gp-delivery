@@ -33,21 +33,35 @@ async function exportManusToJson() {
         const content = await fs.readFile(file, 'utf-8');
         const { data, content: markdownContent } = matter(content);
 
-        // Determine file type based on frontmatter or filename
+        // Determine file type based on frontmatter type field
+        // Frontmatter 'type' field takes precedence for consistent behavior
         const filename = path.basename(file);
         
-        if (data.type === 'staff' || filename.includes('staff')) {
+        if (data.type === 'staff') {
           exportData.staffs.push({
             ...data,
             _source: path.relative(manusDir, file),
           });
-        } else if (data.type === 'daily_report' || data.type === 'dailyReport' || filename.includes('report')) {
+        } else if (data.type === 'daily_report' || data.type === 'dailyReport') {
           exportData.dailyReports.push({
             ...data,
             _source: path.relative(manusDir, file),
           });
         } else {
-          console.log(`[Manus Export] Skipping unknown type: ${filename}`);
+          // Fallback: if no type in frontmatter, use filename pattern
+          if (filename.includes('staff')) {
+            exportData.staffs.push({
+              ...data,
+              _source: path.relative(manusDir, file),
+            });
+          } else if (filename.includes('report')) {
+            exportData.dailyReports.push({
+              ...data,
+              _source: path.relative(manusDir, file),
+            });
+          } else {
+            console.log(`[Manus Export] Skipping file without type or recognizable filename: ${filename}`);
+          }
         }
       } catch (error) {
         console.error(`[Manus Export] Error processing ${file}:`, error.message);

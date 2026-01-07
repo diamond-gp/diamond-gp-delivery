@@ -75,7 +75,8 @@ try {
       status TEXT DEFAULT 'draft' CHECK(status IN ('draft', 'submitted', 'confirmed')),
       createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
       updatedAt TEXT DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (staffId) REFERENCES staffs(id)
+      FOREIGN KEY (staffId) REFERENCES staffs(id),
+      UNIQUE(staffId, reportDate)
     )
   `);
 
