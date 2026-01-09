@@ -1,0 +1,17 @@
+{
+  "query": "SELECT id, staffId, phoneNumber, accountHolder, status FROM staffs;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute SELECT id, staffId, phoneNumber, accountHolder, status FROM staffs;",
+  "rows": [
+    {
+      "id": "180001",
+      "staffId": "wtawada",
+      "phoneNumber": "08036389652",
+      "accountHolder": "多和田 航",
+      "status": "inactive"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tstaffId\tphoneNumber\taccountHolder\tstatus\n180001\twtawada\t08036389652\t多和田 航\tinactive\n",
+  "stderr": "",
+  "execution_time_ms": 1605
+}

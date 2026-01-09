@@ -1,0 +1,8 @@
+{
+  "query": "INSERT INTO staffs (staffId, name, phone, email, employmentType, joinDate, status, areaId, vehicleId, baseSalary, commissionRate, notes) VALUES ('wtawada', '多和田 航', '08036389652', NULL, '業務委託', '2025-01-08', 'inactive', NULL, NULL, NULL, NULL, '報酬口座: 大垣共立銀行');",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute INSERT INTO staffs (staffId, name, phone, email, employmentType, joinDate, status, areaId, vehicleId, baseSalary, commissionRate, notes) VALUES ('wtawada', '多和田 航', '08036389652', NULL, '業務委託', '2025-01-08', 'inactive', NULL, NULL, NULL, NULL, '報酬口座: 大垣共立銀行');",
+  "returncode": 1,
+  "logs": [
+    "ERROR 1054 (42S22) at line 1: Unknown column 'name' in 'field list'"
+  ]
+}

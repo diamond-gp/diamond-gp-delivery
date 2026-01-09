@@ -1,0 +1,13 @@
+{
+  "query": "SHOW TABLES LIKE 'adminAccounts';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute SHOW TABLES LIKE 'adminAccounts';",
+  "rows": [
+    {
+      "Tables_in_hTb9XSd82m74LfvmLVWW7k (adminAccounts)": "adminAccounts"
+    }
+  ],
+  "messages": [],
+  "stdout": "Tables_in_hTb9XSd82m74LfvmLVWW7k (adminAccounts)\nadminAccounts\n",
+  "stderr": "",
+  "execution_time_ms": 1559
+}

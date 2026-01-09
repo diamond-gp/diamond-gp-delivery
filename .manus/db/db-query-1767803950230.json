@@ -1,0 +1,9 @@
+{
+  "query": "INSERT INTO vehicles (vehicleType, licensePlate, inspectionDueDate, oilChangeDueDate, assignedStaffId, status) VALUES ('エブリィ', '未登録', '2026-01-08', '2025-04-08', (SELECT id FROM staffs WHERE staffId = 'wtawada'), 'available');",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute INSERT INTO vehicles (vehicleType, licensePlate, inspectionDueDate, oilChangeDueDate, assignedStaffId, status) VALUES ('エブリィ', '未登録', '2026-01-08', '2025-04-08', (SELECT id FROM staffs WHERE staffId = 'wtawada'), 'available');",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 1509
+}
