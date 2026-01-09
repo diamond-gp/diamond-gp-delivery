@@ -117,11 +117,13 @@ export default function Login() {
                   </label>
                   <Input
                     type="text"
-                    placeholder="例: admin123"
+                    placeholder="例: wtawada"
                     value={staffId}
                     onChange={(e) => setStaffId(e.target.value)}
-                    disabled={loading}
-                    className="border-2 border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg shadow-sm"
+                    required
+                    autoComplete="username"
+                    inputMode="text"
+                    className="pl-10 h-12 border-2 border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg shadow-sm text-base"
                   />
                 </div>
                 <div>
@@ -131,11 +133,14 @@ export default function Login() {
                   </label>
                   <Input
                     type="tel"
-                    placeholder="例: 09012345678"
+                    placeholder="例: 08036389652"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
-                    disabled={loading}
-                    className="border-2 border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg shadow-sm"
+                    required
+                    autoComplete="tel"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    className="pl-10 h-12 border-2 border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg shadow-sm text-base"
                   />
                 </div>
                 {error && (
@@ -164,11 +169,13 @@ export default function Login() {
                   </label>
                   <Input
                     type="text"
-                    placeholder="例: Admin123"
+                    placeholder="例: admin"
                     value={adminId}
                     onChange={(e) => setAdminId(e.target.value)}
-                    disabled={loading}
-                    className="border-2 border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg shadow-sm"
+                    required
+                    autoComplete="username"
+                    inputMode="text"
+                    className="pl-10 h-12 border-2 border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg shadow-sm text-base"
                   />
                 </div>
                 <div>
@@ -178,11 +185,12 @@ export default function Login() {
                   </label>
                   <Input
                     type="password"
-                    placeholder="パスワード"
+                    placeholder="パスワードを入力"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    disabled={loading}
-                    className="border-2 border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg shadow-sm"
+                    required
+                    autoComplete="current-password"
+                    className="pl-10 h-12 border-2 border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg shadow-sm text-base"
                   />
                 </div>
                 {error && (

@@ -265,7 +265,9 @@ export default function DeliveryForm() {
                   value={formData.parcel}
                   onChange={handleInputChange}
                   placeholder="例: 120"
-                  className="border-2 border-blue-300 focus:border-blue-500"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  className="border-2 border-blue-300 focus:border-blue-500 text-base"
                 />
               </div>
               <div>
@@ -276,7 +278,9 @@ export default function DeliveryForm() {
                   value={formData.post}
                   onChange={handleInputChange}
                   placeholder="例: 50"
-                  className="border-2 border-blue-300 focus:border-blue-500"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  className="border-2 border-blue-300 focus:border-blue-500 text-base"
                 />
               </div>
               
@@ -292,7 +296,9 @@ export default function DeliveryForm() {
                       value={formData.large160}
                       onChange={handleInputChange}
                       placeholder="例: 5"
-                      className="border-2 border-blue-300 focus:border-blue-500"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      className="border-2 border-blue-300 focus:border-blue-500 text-base"
                     />
                   </div>
                   <div>
@@ -303,7 +309,9 @@ export default function DeliveryForm() {
                       value={formData.large170}
                       onChange={handleInputChange}
                       placeholder="例: 3"
-                      className="border-2 border-blue-300 focus:border-blue-500"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      className="border-2 border-blue-300 focus:border-blue-500 text-base"
                     />
                   </div>
                   <div>
@@ -314,7 +322,9 @@ export default function DeliveryForm() {
                       value={formData.large180}
                       onChange={handleInputChange}
                       placeholder="例: 2"
-                      className="border-2 border-blue-300 focus:border-blue-500"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      className="border-2 border-blue-300 focus:border-blue-500 text-base"
                     />
                   </div>
                   <div>
@@ -325,7 +335,9 @@ export default function DeliveryForm() {
                       value={formData.large200}
                       onChange={handleInputChange}
                       placeholder="例: 1"
-                      className="border-2 border-blue-300 focus:border-blue-500"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      className="border-2 border-blue-300 focus:border-blue-500 text-base"
                     />
                   </div>
                   <div>
@@ -336,7 +348,9 @@ export default function DeliveryForm() {
                       value={formData.cashOnDelivery}
                       onChange={handleInputChange}
                       placeholder="例: 10"
-                      className="border-2 border-blue-300 focus:border-blue-500"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      className="border-2 border-blue-300 focus:border-blue-500 text-base"
                     />
                   </div>
                 </div>
