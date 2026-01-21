@@ -1,8 +1,0 @@
-{
-  "query": "ALTER TABLE staffs \nADD COLUMN priceParcel DECIMAL(10, 2) NULL AFTER assignedAreaId,\nADD COLUMN pricePost DECIMAL(10, 2) NULL AFTER priceParcel,\nADD COLUMN priceSize160 DECIMAL(10, 2) NULL AFTER pricePost,\nADD COLUMN priceSize170 DECIMAL(10, 2) NULL AFTER priceSize160,\nADD COLUMN priceSize180 DECIMAL(10, 2) NULL AFTER priceSize170,\nADD COLUMN priceSize200 DECIMAL(10, 2) NULL AFTER priceSize180,\nADD COLUMN priceCashOnDelivery DECIMAL(10, 2) NULL AFTER priceSize200,\nADD COLUMN monthlyLeaseAmount DECIMAL(10, 2) NULL AFTER priceCashOnDelivery,\nADD COLUMN royaltyRate DECIMAL(10, 2) NULL AFTER monthlyLeaseAmount;",
-  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute ALTER TABLE staffs \nADD COLUMN priceParcel DECIMAL(10, 2) NULL AFTER assignedAreaId,\nADD COLUMN pricePost DECIMAL(10, 2) NULL AFTER priceParcel,\nADD COLUMN priceSize160 DECIMAL(10, 2) NULL AFTER pricePost,\nADD COLUMN priceSize170 DECIMAL(10, 2) NULL AFTER priceSize160,\nADD COLUMN priceSize180 DECIMAL(10, 2) NULL AFTER priceSize170,\nADD COLUMN priceSize200 DECIMAL(10, 2) NULL AFTER priceSize180,\nADD COLUMN priceCashOnDelivery DECIMAL(10, 2) NULL AFTER priceSize200,\nADD COLUMN monthlyLeaseAmount DECIMAL(10, 2) NULL AFTER priceCashOnDelivery,\nADD COLUMN royaltyRate DECIMAL(10, 2) NULL AFTER monthlyLeaseAmount;",
-  "returncode": 1,
-  "logs": [
-    "ERROR 1054 (42S22) at line 1: Unknown column 'priceparcel' in 'staffs'"
-  ]
-}

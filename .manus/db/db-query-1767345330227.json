@@ -1,9 +1,0 @@
-{
-  "query": "UPDATE adminAccounts SET passwordHash = '$2b$10$.oem5IsiwftSzZ760qoOJeAZ0Bm1gbnZiXm6Oqq.fyJppdKV7l/M2' WHERE adminId = 'admin123';",
-  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4AudfMFpMvAHK9a.6aa6bf597b66 --database hTb9XSd82m74LfvmLVWW7k --execute UPDATE adminAccounts SET passwordHash = '$2b$10$.oem5IsiwftSzZ760qoOJeAZ0Bm1gbnZiXm6Oqq.fyJppdKV7l/M2' WHERE adminId = 'admin123';",
-  "rows": [],
-  "messages": [],
-  "stdout": "",
-  "stderr": "",
-  "execution_time_ms": 1525
-}
